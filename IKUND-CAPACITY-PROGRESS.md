@@ -14,7 +14,7 @@
 | D04 | documents/limits.ts → quota/storage.ts，uploadStorageReservation 从预留到提交或释放，workspaceStorageUsage 保存已用字节 | 同一上传重试、冲突、过期和取消保护已接入。跨池交接、提交时重读权益、无预留旧路径和增量缓冲仍须专项验证 |
 | D05 | policy/service.ts 返回成员工作区用量和池满状态。src/components/home/cloud/CloudWorkspaceView.vue 及 cloud-portal/account/PortalPlan.vue 共用 CloudStorageStatus | 已有用量页加可用量、预留、80% 和 90% 提示。已接文件明细和清理预览，见下方 D05 更新 |
 | D06 | src/app/integrations/storage/cloud/adapter.ts、src/app/storage/sync/engine.ts、src/components/cloud/status/CloudDocumentStatus.vue、src/components/editor/EditorNavigationRail.vue、src/app/cloud/rooms/live.ts、packages/cloud/src/server/quota/broadcast.ts | 已完成超额保存停靠与缺口提示、本地持久化失败告警、跨账号恢复隔离、返回工作台未同步拦截、断网重连冲突保护、失权停同步及跨会话容量状态广播，见下方 D06 更新 |
-| D07 | quota/notices.ts 仍为既有满额提醒 | 待接提醒去重、90 天迁移及到期保护 |
+| D07 | quota/notices.ts、quota/migration.ts、quota/grace.ts、contract/entitlements.ts | 已完成 5% 迟滞提醒去重、90 天存量迁移预演/分批入组/按批回滚（保留新增付费周期）及 30 天到期宽限与 10 MB 累计编辑缓冲，见下方 D07 更新 |
 | D08～10 | 仅定义档位与年价。未修改商户、运营后台或发布入口 | 未开售。待沙箱、订单、售后和两种部署验收 |
 
 ## 隔离复现和回滚
@@ -73,3 +73,19 @@
   - 新增后端集成测试 `packages/cloud/tests/integration/server/documents/trash/storage-broadcast.test.ts`（覆盖移入回收站不广播、永久删除释放空间跨过限额时推进同所有者全部工作区 epoch 并通知房间），连同 `quota`、`policy`、`documents` 三个目录 17 个文件共 79 项全部通过。
   - 根项目与云端 `typecheck`、`check:i18n`（含 11 种非英语语言完整翻译）通过；`check:cloud-off` 校验通过。
   - **待真机/后续批次复验**：浏览器多标签页真实 WebSocket 协作房间断网重连与 IndexedDB 配额耗尽实机演练；D07 提醒去重、90 天迁移预演与宽限期到期保护。下一批任务编号：**D07**。
+
+## D07 通知去重、90 天存量迁移与到期宽限保护交付记录
+
+- **提醒阈值与 5% 迟滞去重**：`packages/cloud/src/server/quota/notices.ts` 新增纯整数阈值判断 `storageUsageThreshold`（精确区分 80% / 90% / 100% 边界，无浮点舍入漂移）及 `shouldClearThresholdNotice`（默认 5 个百分点迟滞区间，满额通知需回落至 95% 以下才清除重武装，90% 警告需回落至 85% 以下才重武装），防止用量在阈值附近小幅抖动反复发信。
+- **90 天存量迁移预演与按批回滚**：在 `packages/cloud/src/contract/entitlements.ts` 的 `storage.capacity` 内扩展可选 `migration` 与 `grace` 元数据（无 DDL、无新表）。新增 `packages/cloud/src/server/quota/migration.ts`：
+  - `analyzeMigration` 只读输出四类账号分布（`promised` / `trial` / `new` / `unknown`）、超额字节、有效上传预留数和无主工作区数。
+  - `enrollMigrationBatch` 默认 `dryRun: true`；有明确承诺的账号写入永久保护（`protection.until = null`），存量试用账号记录 `notifiedAt` 与 90 天过渡截止 `transitionEndsAt` 并快照迁移前上限与来源；重复执行幂等跳过已入组账号，绝不覆盖后续新增的付费周期。
+  - `rollbackMigrationBatch` 按 `batchId` 精准回滚：无付费订单的账号恢复迁移前配置，已新增付费 `periods` 的账号严格保留付费周期并仅撤销迁移元数据，不触碰文档与订单。
+- **30 天到期宽限与 10 MB 累计编辑缓冲**：新增 `packages/cloud/src/server/quota/grace.ts`：
+  - `evaluateCapacityGraceState` 按最后到期时间 + 30 天判定 `normal` / `grace` / `read-only` 状态，支持配置或关闭（`bufferLimitBytes: 0`）编辑缓冲。
+  - `consumeGraceEditBuffer` 在事务锁内校验：宽限期内拒绝新建文档/导入/新素材（`new-resource-blocked`），允许到期前已有稿件在累计 10 MB 缓冲内写入并原子累计 `bufferUsedBytes`，超出拒绝（`buffer-exhausted`）；第 30 天截止点自动转只读（`grace-expired`）；清理回落至上限以内立即恢复 `normal` 并清除宽限记录。
+- **变更边界与回滚**：无数据库 DDL 变更，所有存量迁移均需显式传入 `dryRun: false` 才会写入；未触碰任何真实账号或生产数据。
+- **验收结果**：
+  - 新增后端集成测试 `packages/cloud/tests/integration/server/quota/d07-lifecycle.test.ts`（完整覆盖 **T07** 阈值与 5% 迟滞去重、**T09** 5 GB 到期 700 MB 宽限期 +6 MB 成功 / +5 MB 拒绝 / 第 30 天转只读 / 清至 490 MB 恢复、**T13** 10 GB 承诺保护与 90 天试用过渡 / 幂等重跑 / 回滚保留新购 S5 周期）。
+  - 云端 `typecheck` 通过；`quota` / `policy` / `documents` 共 18 个测试文件 **82 项全部通过**（0 失败）。
+  - **下一步**：免费试点批（D05～D07）核心代码与隔离验收已收口，下一批任务编号：**D08（交易与年度容量商品）** 或按需先将 D07 推送到 GitHub。

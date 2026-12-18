@@ -68,6 +68,24 @@ export const staticEntitlementsSchema = v.object({
               bytes: planPositiveIntegerSchema,
               until: v.nullable(v.pipe(v.string(), v.isoTimestamp()))
             })
+          ),
+          migration: v.optional(
+            v.object({
+              batchId: v.pipe(v.string(), v.minLength(1)),
+              category: v.picklist(['promised', 'trial', 'new']),
+              notifiedAt: v.optional(v.nullable(v.pipe(v.string(), v.isoTimestamp()))),
+              transitionEndsAt: v.optional(v.nullable(v.pipe(v.string(), v.isoTimestamp()))),
+              previousMaximumBytes: v.optional(v.nullable(planPositiveIntegerSchema)),
+              previousSource: v.optional(v.nullable(v.string()))
+            })
+          ),
+          grace: v.optional(
+            v.object({
+              expiredAt: v.pipe(v.string(), v.isoTimestamp()),
+              endsAt: v.pipe(v.string(), v.isoTimestamp()),
+              bufferLimitBytes: planNonNegativeIntegerSchema,
+              bufferUsedBytes: planNonNegativeIntegerSchema
+            })
           )
         })
       )

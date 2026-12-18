@@ -5,10 +5,45 @@ import { CLOUD_FEATURE_KEYS } from '#cloud/server/policy/keys'
 import type { CloudPolicy } from '#cloud/server/policy/policy'
 import type { Kysely } from 'kysely'
 
+/** Default hysteresis: usage must drop at least 5 percentage points below threshold to re-arm. */
+export const NOTICE_HYSTERESIS_RATIO = 0.05
+
+export type StorageThresholdLevel = 'ok' | 'tip-80' | 'warn-90' | 'full-100'
+
+/**
+ * Evaluates storage usage ratio against 80% / 90% / 100% thresholds using exact integer math
+ * (never floating-point rounding drift at exact boundaries).
+ */
+export function storageUsageThreshold(
+  usedBytes: number,
+  limitBytes: number | null
+): StorageThresholdLevel {
+  if (limitBytes === null || limitBytes <= 0) return 'ok'
+  if (usedBytes >= limitBytes) return 'full-100'
+  if (usedBytes * 100 >= limitBytes * 90) return 'warn-90'
+  if (usedBytes * 100 >= limitBytes * 80) return 'tip-80'
+  return 'ok'
+}
+
+/**
+ * Whether a previously sent notice for `thresholdPercent` (e.g. 90 or 100) may be cleared and
+ * re-armed: requires usage to drop strictly below `thresholdPercent - hysteresisPercent`.
+ */
+export function shouldClearThresholdNotice(
+  usedBytes: number,
+  limitBytes: number | null,
+  thresholdPercent = 100,
+  hysteresisPercent = 5
+): boolean {
+  if (limitBytes === null || limitBytes <= 0) return true
+  const clearPercent = Math.max(0, thresholdPercent - hysteresisPercent)
+  return usedBytes * 100 < limitBytes * clearPercent
+}
+
 export type StorageLimitNoticeResult = {
   /** Accounts told this pass that their storage is full. */
   notified: number
-  /** Accounts back under their plan, which are told again if they fill it again. */
+  /** Accounts back under their plan by at least the hysteresis margin, re-armed for future notices. */
   cleared: number
 }
 
@@ -19,6 +54,8 @@ export type StorageLimitNoticeOptions = {
   /** Whether the server sells plans, so the email offers more storage. */
   upgradable: boolean
   deploymentMode: 'official' | 'self-hosted'
+  /** Percentage points below 100% required before clearing a sent notice; defaults to 5. */
+  hysteresisPercent?: number
 }
 
 /**
@@ -104,12 +141,14 @@ export function createStorageLimitNoticeService(
           if (await notify(userId, usedBytes, limitBytes)) result.notified++
         }
       }
-      // A notice whose account holds less than its plan allows again, or nothing at all, is done.
+      // A notice clears only after usage drops below the hysteresis margin (default 95% of limit),
+      // preventing repeated spam when usage oscillates right around 100%.
+      const hysteresisPercent = options.hysteresisPercent ?? 5
       for (const { userId } of notices) {
         const usedBytes = usage.get(userId) ?? 0
         const limitBytes = await limit(userId)
         if (limitBytes === undefined) continue
-        if (limitBytes !== null && usedBytes >= limitBytes) continue
+        if (!shouldClearThresholdNotice(usedBytes, limitBytes, 100, hysteresisPercent)) continue
         await database.deleteFrom('storageLimitNotice').where('userId', '=', userId).execute()
         result.cleared++
       }
