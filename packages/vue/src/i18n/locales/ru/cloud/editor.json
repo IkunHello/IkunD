@@ -411,5 +411,18 @@
   "reportEmailInvalid": "Введите адрес почты или оставьте поле пустым.",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "Сохранено на устройстве, ожидание свободного места",
+  "statusQuotaShortfall": "Осталось {available}; для сохранения нужно {required} (не хватает {shortfall}). Изменения сохранены на этом устройстве.",
+  "statusQuotaAskOwner": "Попросите владельца рабочего пространства освободить место или увеличить объём.",
+  "statusManageSpace": "Управление местом",
+  "statusSaveLocalCopy": "Сохранить локальную копию",
+  "statusLocalSaveFailed": "Изменения не сохранены",
+  "statusLocalSaveFailedDetail": "Хранилище браузера не смогло сохранить изменения. Скачайте локальную копию перед закрытием.",
+  "statusAccessRevoked": "Доступ отозван",
+  "statusAccessRevokedDetail": "У вас больше нет прав на редактирование этого файла. Синхронизация остановлена; сохраните локальную копию.",
+  "leaveUnsyncedTitle": "Несинхронизированные изменения",
+  "leaveUnsyncedDetail": "В этом файле есть изменения, которые ещё не полностью синхронизированы с облаком.",
+  "leaveStay": "Остаться на странице",
+  "leaveAnyway": "Всё равно уйти"
 }

@@ -123,6 +123,7 @@
     "test:e2e:cloudflare": "bun tests/e2e/cloudflare/run.ts",
     "migrate": "bun src/runtime/node/migrate.ts",
     "cleanup": "bun src/runtime/node/cleanup.ts",
+    "quota:audit": "bun src/runtime/node/quota-audit.ts",
     "quota:reconcile": "bun src/runtime/node/quota-reconcile.ts",
     "entitlements": "bun src/runtime/node/entitlements/main.ts",
     "admin": "bun src/runtime/node/admin.ts",

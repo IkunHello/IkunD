@@ -46,7 +46,12 @@ describe('document access resolution', () => {
         .execute()
       expect(
         await resolveDocumentAccess(context.runtime.database, 'viewer', context.documentId)
-      ).toMatchObject({ permission: 'edit', sources: ['owner', 'workspace'] })
+      ).toMatchObject({
+        permission: 'view',
+        canDelete: false,
+        canDuplicate: false,
+        sources: ['workspace']
+      })
 
       await context.runtime.database
         .deleteFrom('workspaceMember')
@@ -94,12 +99,16 @@ describe('document access resolution', () => {
       ).toEqual({
         permission: 'edit',
         canManageSharing: true,
+        canDelete: true,
+        canDuplicate: true,
         sources: ['owner', 'workspace']
       })
       expect(
         await resolveDocumentAccess(context.runtime.database, 'viewer', context.documentId)
       ).toEqual({
         permission: 'view',
+        canDelete: false,
+        canDuplicate: false,
         canManageSharing: false,
         sources: ['workspace']
       })
@@ -108,6 +117,8 @@ describe('document access resolution', () => {
       ).toEqual({
         permission: 'edit',
         canManageSharing: true,
+        canDelete: false,
+        canDuplicate: false,
         sources: ['workspace', 'direct-grant']
       })
     } finally {

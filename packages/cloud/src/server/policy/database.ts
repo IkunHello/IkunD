@@ -3,7 +3,9 @@ import type { CloudDatabase } from '#cloud/server/db'
 import type { Kysely } from 'kysely'
 import * as v from 'valibot'
 
+import { capacityLimit } from './capacity'
 import type { EntitlementSource, EntitlementSubject } from './entitlements'
+import { CLOUD_FEATURE_KEYS } from './keys'
 import { staticEntitlementValues, type StaticEntitlementsInput } from './static'
 
 /**
@@ -13,7 +15,8 @@ import { staticEntitlementValues, type StaticEntitlementsInput } from './static'
 export class DatabaseEntitlementSource implements EntitlementSource {
   constructor(
     private readonly database: Kysely<CloudDatabase>,
-    private readonly defaults: Record<string, boolean | number> = {}
+    private readonly defaults: Record<string, boolean | number> = {},
+    private readonly official = false
   ) {}
 
   private async values(subject: EntitlementSubject): Promise<Record<string, boolean | number>> {
@@ -24,10 +27,13 @@ export class DatabaseEntitlementSource implements EntitlementSource {
       .where('userId', '=', subject.id)
       .executeTakeFirst()
     if (!row) return this.defaults
-    return {
-      ...this.defaults,
-      ...staticEntitlementValues(v.parse(staticEntitlementsSchema, row.values))
+    const stored = v.parse(staticEntitlementsSchema, row.values)
+    const values = { ...this.defaults, ...staticEntitlementValues(stored) }
+    if (this.official && stored.storage.capacity) {
+      const maximum = capacityLimit(stored.storage, Date.now())
+      if (maximum !== undefined) values[CLOUD_FEATURE_KEYS.maximumStorageBytes] = maximum
     }
+    return values
   }
 
   async boolean(subject: EntitlementSubject, key: string): Promise<boolean | null> {

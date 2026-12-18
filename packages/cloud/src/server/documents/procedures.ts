@@ -74,6 +74,10 @@ export function createDocumentProcedures(service: DocumentService) {
       if (!list) throw errors.not_found()
       return { documents: list }
     }),
+    storageFiles: documents.storageFiles.handler(({context,input}) =>
+      service.trash.storageFiles(context.actor.userId,input.params.workspaceId,input.body)),
+    storageClean: documents.storageClean.handler(({context,input}) =>
+      service.trash.storageClean(context.actor.userId,input.params.workspaceId,input.body)),
     usage: documents.usage.handler(async ({ context, input }) => ({
       usage: await service.usage(context.actor.userId, input.params.workspaceId)
     })),

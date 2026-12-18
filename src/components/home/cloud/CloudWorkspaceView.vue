@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useMessages } from '@open-pencil/vue/i18n'
 
 import { formatStorageBytes } from '@/app/storage/format-bytes'
+import CloudStorageStatus from '@/components/home/cloud/CloudStorageStatus.vue'
 import DocumentEntry from '@/components/home/document/DocumentEntry.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
@@ -36,7 +37,12 @@ const {
   /** The person's role in the workspace, when it is a workspace rather than a shared list. */
   role?: string | null
   documents: CloudDocumentRow[]
-  usage?: { usedBytes: number; totalBytes: number | null } | null
+  usage?: {
+    usedBytes: number
+    totalBytes: number | null
+    reservedBytes?: number
+    storageFull?: boolean
+  } | null
   state?: 'loading' | 'ready' | 'offline' | 'error'
   /** The person may create designs here. */
   canCreate?: boolean
@@ -99,9 +105,11 @@ const metadata = (document: CloudDocumentRow) =>
             <span>{{ usageLabel }}</span>
           </template>
           <span v-else-if="usageLabel">{{ usageLabel }}</span>
+          <CloudStorageStatus v-if="usage" :storage="usage" />
         </div>
       </div>
       <div class="flex items-center gap-1">
+        <slot />
         <AppButton v-if="role" size="sm" variant="ghost" @click="emit('members')">
           <template #leading><icon-lucide-users class="size-3.5" /></template>
           {{ t.homeMembers }}

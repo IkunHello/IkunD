@@ -43,9 +43,11 @@ export function createStorageQuotaService(database: Kysely<CloudDatabase>) {
   async function usage(
     executor: StorageDatabase,
     ownerId: string,
-    now = new Date()
+    now = new Date(),
+    workspaceId?: string
   ): Promise<StorageQuotaSnapshot> {
-    const owned = executor.selectFrom('workspace').select('id').where('ownerId', '=', ownerId)
+    let owned = executor.selectFrom('workspace').select('id').where('ownerId', '=', ownerId)
+    if (workspaceId) owned = owned.where('id', '=', workspaceId)
     const row = await executor
       .selectNoFrom((expression) => [
         expression
@@ -96,6 +98,29 @@ export function createStorageQuotaService(database: Kysely<CloudDatabase>) {
       .values({ workspaceId: input.workspaceId, committedBytes: 0 })
       .onConflict((conflict) => conflict.column('workspaceId').doNothing())
       .execute()
+    const existing = await executor
+      .selectFrom('uploadStorageReservation')
+      .select(['workspaceId', 'bytes', 'committedAt', 'releasedAt', 'expiresAt'])
+      .where('uploadId', '=', input.uploadId)
+      .forUpdate()
+      .executeTakeFirst()
+    if (existing) {
+      if (existing.workspaceId !== input.workspaceId || Number(existing.bytes) !== input.bytes) {
+        throw new Error('Upload reservation conflict')
+      }
+      if (existing.committedAt) return
+      if (existing.releasedAt || new Date(existing.expiresAt).getTime() <= Date.now()) {
+        throw new StorageQuotaExceededError('Upload reservation inactive')
+      }
+      return
+    }
+    if (
+      !Number.isSafeInteger(input.bytes) ||
+      input.bytes < 0 ||
+      !(input.expiresAt.getTime() > Date.now())
+    ) {
+      throw new Error('Invalid storage reservation')
+    }
     const held = await usage(executor, ownerId)
     if (
       input.maximumBytes !== null &&
@@ -114,18 +139,20 @@ export function createStorageQuotaService(database: Kysely<CloudDatabase>) {
         committedAt: null,
         releasedAt: null
       })
-      .onConflict((conflict) => conflict.column('uploadId').doNothing())
       .execute()
   }
 
   async function commit(executor: StorageDatabase, uploadId: string): Promise<void> {
     const reservation = await executor
       .selectFrom('uploadStorageReservation')
-      .select(['id', 'workspaceId', 'bytes', 'committedAt', 'releasedAt'])
+      .select(['id', 'workspaceId', 'bytes', 'committedAt', 'releasedAt', 'expiresAt'])
       .where('uploadId', '=', uploadId)
       .forUpdate()
       .executeTakeFirst()
-    if (!reservation || reservation.committedAt || reservation.releasedAt) return
+    if (!reservation || reservation.committedAt) return
+    if (reservation.releasedAt || new Date(reservation.expiresAt).getTime() <= Date.now()) {
+      throw new StorageQuotaExceededError('Upload reservation inactive')
+    }
     await executor
       .updateTable('workspaceStorageUsage')
       .set({
@@ -157,6 +184,46 @@ export function createStorageQuotaService(database: Kysely<CloudDatabase>) {
     async snapshot(workspaceId: string): Promise<StorageQuotaSnapshot | null> {
       const ownerId = await ownerOf(database, workspaceId)
       return ownerId === null ? null : usage(database, ownerId)
+    },
+
+    // The actor must both own the pool and retain access to each listed workspace.
+    async ownedWorkspaces(ownerId: string, now = new Date()) {
+      const rows = await database
+        .selectFrom('workspace')
+        .innerJoin('workspaceMember', (join) =>
+          join
+            .onRef('workspaceMember.workspaceId', '=', 'workspace.id')
+            .on('workspaceMember.userId', '=', ownerId)
+        )
+        .leftJoin('workspaceStorageUsage', 'workspaceStorageUsage.workspaceId', 'workspace.id')
+        .where('workspace.ownerId', '=', ownerId)
+        .select([
+          'workspace.id',
+          'workspace.name',
+          (eb) =>
+            eb.fn.coalesce('workspaceStorageUsage.committedBytes', eb.val(0)).as('committedBytes'),
+          (eb) =>
+            eb
+              .selectFrom('uploadStorageReservation')
+              .whereRef('uploadStorageReservation.workspaceId', '=', 'workspace.id')
+              .where('committedAt', 'is', null)
+              .where('releasedAt', 'is', null)
+              .where('expiresAt', '>', now)
+              .select((sum) => sum.fn.sum('bytes').as('total'))
+              .as('reservedBytes')
+        ])
+        .orderBy('committedBytes', 'desc')
+        .orderBy('workspace.id', 'asc')
+        .execute()
+      return rows.map((row) => ({
+        ...row,
+        committedBytes: Number(row.committedBytes),
+        reservedBytes: Number(row.reservedBytes ?? 0)
+      }))
+    },
+
+    async workspace(ownerId: string, workspaceId: string): Promise<StorageQuotaSnapshot> {
+      return usage(database, ownerId, new Date(), workspaceId)
     },
 
     /** What `ownerId` holds and has reserved across every workspace they own. */

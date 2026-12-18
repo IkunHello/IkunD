@@ -36,10 +36,44 @@ async function seed() {
       createdBy: 'u'
     })
     .execute()
-  return { runtime, workspaceId }
+  return { runtime, workspaceId, objectId }
 }
 
 describe('storage reconciliation', () => {
+  test('audits a shared object once per owner without updating counters', async () => {
+    const { runtime, objectId } = await seed()
+    const db = runtime.database
+    try {
+      const workspaceId = crypto.randomUUID()
+      const documentId = crypto.randomUUID()
+      await db
+        .insertInto('workspace')
+        .values({ id: workspaceId, name: 'Other', slug: 'other', createdBy: 'u', ownerId: 'u' })
+        .execute()
+      await db
+        .insertInto('document')
+        .values({ id: documentId, workspaceId, name: 'Other', createdBy: 'u' })
+        .execute()
+      await db
+        .insertInto('documentRevision')
+        .values({
+          id: crypto.randomUUID(),
+          documentId,
+          parentRevisionId: null,
+          storageObjectId: objectId,
+          createdBy: 'u'
+        })
+        .execute()
+      const service = createStorageReconciliationService(db)
+      expect(await service.auditOwners()).toEqual([
+        { ownerId: 'u', recordedBytes: '0', calculatedBytes: '128' }
+      ])
+      expect(await db.selectFrom('workspaceStorageUsage').selectAll().execute()).toEqual([])
+    } finally {
+      await runtime.close()
+    }
+  })
+
   test('reports and repairs committed-byte drift', async () => {
     const context = await seed()
     try {

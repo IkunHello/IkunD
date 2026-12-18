@@ -73,6 +73,7 @@ export async function cloudUploadFailure(
   if (size > limits.maximumFileBytes) {
     return { reason: 'too-large', limitBytes: limits.maximumFileBytes }
   }
+  if (usage.storageFull) return { reason: 'quota' }
   const stored = usage.committedStorageBytes + usage.reservedStorageBytes
   if (limits.maximumStorageBytes !== null && stored + size > limits.maximumStorageBytes) {
     return { reason: 'quota' }

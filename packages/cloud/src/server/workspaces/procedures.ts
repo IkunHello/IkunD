@@ -147,6 +147,10 @@ export function createWorkspaceProcedures(services: {
     removeMember: routes.removeMember.handler(async ({ context, input }) => {
       await members.remove(context.actor.userId, input.params.workspaceId, input.params.userId)
     }),
+    storageWorkspaces: routes.storageWorkspaces.handler(async ({ context, errors }) => {
+      if (!entitlements) throw errors.not_found()
+      return { workspaces: await entitlements.storageWorkspaces(context.actor.userId) }
+    }),
     entitlements: routes.entitlements.handler(async ({ context, input, errors }) => {
       if (!entitlements) throw errors.not_found()
       return {

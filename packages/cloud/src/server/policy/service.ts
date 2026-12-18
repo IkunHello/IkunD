@@ -13,25 +13,44 @@ export function createEntitlementService(
   database: Kysely<CloudDatabase>,
   policy: CloudPolicy,
   technicalMaximumFileBytes: number,
-  technicalMaximumParticipants = Number.MAX_SAFE_INTEGER
+  technicalMaximumParticipants = Number.MAX_SAFE_INTEGER,
+  deploymentMode: CloudPolicyContext['deploymentMode'] = 'self-hosted'
 ) {
   const quota = createStorageQuotaService(database)
   return {
-    /** A workspace's entitlements: its owner's plan and pooled storage, for any member to read. */
+    storageWorkspaces: quota.ownedWorkspaces,
+
+    /** A workspace's entitlements: only the owner may read pooled storage. */
     async workspace(userId: string, workspaceId: string): Promise<WorkspaceEntitlements> {
       if (!(await workspaceRole(database, userId, workspaceId))) throw new DocumentNotFoundError()
       const context = await workspacePolicyContext(
         database,
         { workspaceId },
-        { actorId: userId, deploymentMode: 'self-hosted' }
+        { actorId: userId, deploymentMode }
       )
       if (!context) throw new DocumentNotFoundError()
-      const [entitlements, usage] = await Promise.all([
+      const owner = userId === context.targetingKey
+      const [entitlements, usage, local] = await Promise.all([
         resolve(context),
-        quota.snapshot(workspaceId)
+        quota.account(context.targetingKey),
+        owner ? null : quota.workspace(context.targetingKey, workspaceId)
       ])
-      // The workspace may have gone since its role was read; it has no usage to report then.
-      if (!usage) throw new DocumentNotFoundError()
+      if (local) {
+        const limit = entitlements.limits.maximumStorageBytes
+        return {
+          ...entitlements,
+          limits: {
+            ...entitlements.limits,
+            maximumStorageBytes: null,
+            monthlyCreditAllowance: null
+          },
+          usage: {
+            ...storageUsage(local),
+            scope: 'workspace',
+            storageFull: limit !== null && usage.committedBytes + usage.reservedBytes >= limit
+          }
+        }
+      }
       return { ...entitlements, usage: storageUsage(usage) }
     },
 
@@ -42,7 +61,7 @@ export function createEntitlementService(
           targetingKey: userId,
           subjectType: 'user',
           actorId: userId,
-          deploymentMode: 'self-hosted'
+          deploymentMode
         }),
         quota.account(userId)
       ])

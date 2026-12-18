@@ -8,7 +8,7 @@ import { usePortalAction, usePortalLoad } from './state'
 
 /** The account's plan as the Plan section shows it: what Cloud enforces, and what it uses. */
 export type PortalPlan = {
-  storage: { usedBytes: number; totalBytes: number | null }
+  storage: { reservedBytes?: number; usedBytes: number; totalBytes: number | null }
   /** Whether the plan includes services, such as AI and search. */
   services: boolean
   /** Credits granted each month with services, or null for no monthly limit. */
@@ -90,6 +90,7 @@ export function portalPlanServices(): PortalPlanServices {
 export function portalPlan(entitlements: AccountEntitlements): PortalPlan {
   return {
     storage: {
+      reservedBytes: entitlements.usage.reservedStorageBytes,
       usedBytes: entitlements.usage.committedStorageBytes,
       totalBytes: entitlements.limits.maximumStorageBytes
     },

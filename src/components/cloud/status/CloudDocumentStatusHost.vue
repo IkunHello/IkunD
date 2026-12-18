@@ -14,7 +14,10 @@ import {
   resolveCloudConflict,
   type CloudConflictChoice
 } from '@/app/cloud/documents/conflict'
-import { useCloudDocumentStatus } from '@/app/cloud/documents/status'
+import {
+  localPersistenceFailedStores,
+  useCloudDocumentStatus
+} from '@/app/cloud/documents/status'
 import { signInToEditCloudShare } from '@/app/cloud/links'
 import {
   cloudRoomPermissions,
@@ -50,8 +53,13 @@ const ago = (iso: string | null | undefined) => (iso ? dates.relative(iso) : '')
 const savedAgo = computed(() => ago(meta.value?.lastSyncedAt) || null)
 const viewOnly = computed(() => cloudRoomPermissions.value.get(store) === 'view')
 const atStorageLimit = computed(() => cloudRoomsAtStorageLimit.value.has(store))
-/** The plan page of the server the document lives on, where a bigger plan is chosen. */
+const localPersistFailed = computed(() => localPersistenceFailedStores.value.has(store))
+const canManageSpace = computed(
+  () => location.value?.isOwner === true || location.value?.role === 'admin'
+)
+/** The plan page of the server the document lives on, shown only to the workspace owner. */
 const billingURL = computed(() => {
+  if (!location.value?.isOwner) return null
   const binding = store.getStorageBinding()
   const target = binding && cloudShareTarget(binding)
   return target?.discovery.billing ? joinURL(target.server.url, CLOUD_ACCOUNT_PLAN_PATH) : null
@@ -133,6 +141,15 @@ function managePlan() {
   if (billingURL.value) void openExternalLink(billingURL.value)
 }
 
+/** Exports a local .fig copy immediately — never blocked by storage quota or revoked access. */
+async function saveLocalCopy() {
+  try {
+    await store.saveFigFileAs()
+  } catch {
+    toast.error(t.value.saveFailedHeading)
+  }
+}
+
 async function retry() {
   const serverId = location.value?.serverId
   const server = serverId ? findCloudServer(serverId) : null
@@ -160,6 +177,9 @@ async function retry() {
       :view-only="viewOnly"
       :at-storage-limit="atStorageLimit"
       :can-manage-plan="billingURL !== null"
+      :can-manage-space="canManageSpace"
+      :local-persist-failed="localPersistFailed"
+      :quota-shortfall="meta?.quotaShortfall ?? null"
       :not-live="notLive"
       :can-rejoin="canRejoin"
       @resolve="openConflict"
@@ -168,6 +188,7 @@ async function retry() {
       @retry="retry"
       @open-workspace="openWorkspace"
       @manage-plan="managePlan"
+      @save-local-copy="saveLocalCopy"
     />
     <CloudConflictDialog
       v-model:open="resolving"

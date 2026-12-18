@@ -9,6 +9,14 @@ import type { LocalCanvasStore } from '@/app/storage/local-store/store'
 import { enqueuePutCanvas } from '@/app/storage/sync/engine'
 import { emitStorageWorkspaceEvent } from '@/app/storage/workspace/events'
 
+type AccountIdResolver = (location: StorageLocation) => string | null
+let accountIdResolver: AccountIdResolver | null = null
+
+/** Registers a provider-specific account resolver (e.g. Cloud) without circular imports. */
+export function registerStorageAccountResolver(resolver: AccountIdResolver | null): void {
+  accountIdResolver = resolver
+}
+
 export type StoragePersistenceDependencies = {
   store: LocalCanvasStore
   enqueueCanvas(canvasId: string, revision: number): Promise<void>
@@ -21,6 +29,8 @@ export type PersistStorageCanvasOptions = StorageLocation & {
   figBytes: Uint8Array | Blob
   /** The cover the save drew, for a provider that shows one; syncing sends it with the file. */
   coverBytes?: Uint8Array | null
+  /** The Cloud account that wrote this local copy, for cross-account isolation on sign-out. */
+  accountId?: string | null
 }
 
 /** The preview a `.fig` carries, read in place. */
@@ -63,6 +73,10 @@ export async function persistStorageCanvasLocally(
     figBytes: options.figBytes,
     thumbBytes: thumbnailBytes,
     coverBytes: options.coverBytes,
+    accountId:
+      options.accountId !== undefined
+        ? options.accountId
+        : (accountIdResolver?.(storageLocationOf(options)) ?? null),
     syncStatus: 'pending'
   })
   await runtime.enqueueCanvas(options.canvasId, metadata.revision)

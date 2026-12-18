@@ -11,6 +11,60 @@ export type StorageReconciliation = {
 
 export function createStorageReconciliationService(database: Kysely<CloudDatabase>) {
   return {
+    /** Shadow metering only. Compare the counter with distinct live objects per owner. */
+    async auditOwners() {
+      const revisions = database
+        .selectFrom('documentRevision')
+        .innerJoin('document', 'document.id', 'documentRevision.documentId')
+        .where('document.purgedAt', 'is', null)
+        .select(['document.workspaceId', 'documentRevision.storageObjectId as objectId'])
+      const references = revisions
+        .union(
+          database
+            .selectFrom('documentVersion')
+            .innerJoin('document', 'document.id', 'documentVersion.documentId')
+            .where('document.purgedAt', 'is', null)
+            .where('documentVersion.libraryObjectId', 'is not', null)
+            .select(['document.workspaceId', 'documentVersion.libraryObjectId as objectId'])
+            .$narrowType<{ objectId: string }>()
+        )
+        .union(
+          database
+            .selectFrom('workspaceImage')
+            .select(['workspaceId', 'storageObjectId as objectId'])
+        )
+      const unique = database
+        .selectFrom(references.as('refs'))
+        .innerJoin('workspace', 'workspace.id', 'refs.workspaceId')
+        .select(['workspace.ownerId', 'refs.objectId'])
+        .distinct()
+      const calculated = database
+        .selectFrom(unique.as('objects'))
+        .innerJoin('storageObject', 'storageObject.id', 'objects.objectId')
+        .select(['objects.ownerId', (eb) => eb.fn.sum('storageObject.byteSize').as('bytes')])
+        .groupBy('objects.ownerId')
+      const recorded = database
+        .selectFrom('workspace')
+        .leftJoin('workspaceStorageUsage', 'workspaceStorageUsage.workspaceId', 'workspace.id')
+        .select(['workspace.ownerId', (eb) => eb.fn.sum('committedBytes').as('bytes')])
+        .groupBy('workspace.ownerId')
+      const rows = await database
+        .selectFrom(recorded.as('recorded'))
+        .leftJoin(calculated.as('calculated'), 'calculated.ownerId', 'recorded.ownerId')
+        .select([
+          'recorded.ownerId',
+          'recorded.bytes as recordedBytes',
+          'calculated.bytes as calculatedBytes'
+        ])
+        .orderBy('recorded.ownerId')
+        .execute()
+      return rows.map((row) => ({
+        ownerId: row.ownerId,
+        recordedBytes: String(row.recordedBytes ?? 0),
+        calculatedBytes: String(row.calculatedBytes ?? 0)
+      }))
+    },
+
     async reconcile(options: { dryRun: boolean }): Promise<StorageReconciliation[]> {
       const workspaces = await database.selectFrom('workspace').select('id').execute()
       const results: StorageReconciliation[] = []

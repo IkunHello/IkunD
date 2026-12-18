@@ -98,6 +98,35 @@ describe('storage quota reservations', () => {
     }
   })
 
+  test('retries do not double reserve and a cancelled upload cannot commit', async () => {
+    const context = await seed()
+    try {
+      const quota = createStorageQuotaService(context.runtime.database)
+      const uploadId = crypto.randomUUID()
+      await context.upload(uploadId)
+      const request = {
+        workspaceId: context.workspaceId,
+        uploadId,
+        bytes: 80,
+        maximumBytes: 100,
+        expiresAt: new Date(Date.now() + 60000)
+      }
+      await quota.reserve(request)
+      await quota.reserve(request)
+      expect((await quota.snapshot(context.workspaceId))?.reservedBytes).toBe(80)
+      await expect(quota.reserve({ ...request, bytes: 10 })).rejects.toThrow('conflict')
+      await quota.release(uploadId)
+      await quota.release(uploadId)
+      await expect(quota.commit(uploadId)).rejects.toBeInstanceOf(StorageQuotaExceededError)
+      expect(await quota.snapshot(context.workspaceId)).toEqual({
+        committedBytes: 0,
+        reservedBytes: 0
+      })
+    } finally {
+      await context.runtime.close()
+    }
+  })
+
   test('atomically accounts for reserved and committed storage', async () => {
     const context = await seed()
     try {

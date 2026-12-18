@@ -10,6 +10,42 @@ import {
   EntitlementOpenFeatureProvider,
   StaticEntitlementSource
 } from '#cloud/server'
+import { capacityLimit } from '#cloud/server/policy/capacity'
+
+test('annual grants replace the free capacity only during their term', () => {
+  const startAt = '2026-01-01T00:00:00.000Z'
+  const endAt = '2027-01-01T00:00:00.000Z'
+  const capacity = { periods: [{ sku: 'S5' as const, startAt, endAt }] }
+  expect(capacityLimit({ capacity }, Date.parse(startAt))).toBe(5 * 1024 ** 3)
+  expect(capacityLimit({ capacity }, Date.parse(endAt))).toBe(524288000)
+  expect(
+    capacityLimit(
+      { capacity: { ...capacity, protection: { bytes: 10 * 1024 ** 3, until: null } } },
+      Date.parse(startAt)
+    )
+  ).toBe(10 * 1024 ** 3)
+})
+
+test('only enrolled official accounts use the free capacity', async () => {
+  const runtime = await createCloudTestDatabase()
+  try {
+    const key = CLOUD_FEATURE_KEYS.maximumStorageBytes
+    const defaults = { [key]: 10 * 1024 ** 3 }
+    const account = { type: 'user' as const, id: 'owner' }
+    const official = new DatabaseEntitlementSource(runtime.database, defaults, true)
+    expect(await official.number(account, key)).toBe(defaults[key])
+    await createAccountEntitlementRepository(runtime.database).set(
+      'owner',
+      { storage: { capacity: { periods: [] } } },
+      'pilot'
+    )
+    expect(await official.number(account, key)).toBe(524288000)
+    const local = new DatabaseEntitlementSource(runtime.database, defaults)
+    expect(await local.number(account, key)).toBe(defaults[key])
+  } finally {
+    await runtime.close()
+  }
+})
 
 async function workspaceLimits(participants: number, technicalMaximumParticipants: number) {
   const runtime = await createCloudTestDatabase()
@@ -52,7 +88,7 @@ describe('workspace entitlements', () => {
     expect((await workspaceLimits(10, 1000)).maximumParticipants).toBe(10)
   })
 
-  test('give every workspace its owner’s plan and storage, whoever asks', async () => {
+  test('keep pooled usage private while enforcing owner limits', async () => {
     const runtime = await createCloudTestDatabase()
     try {
       const [first, second] = [crypto.randomUUID(), crypto.randomUUID()]
@@ -92,9 +128,26 @@ describe('workspace entitlements', () => {
         ),
         1_000_000
       )
+      expect(await service.storageWorkspaces('member')).toEqual([])
+      expect(
+        (await service.storageWorkspaces('owner')).map((w) => [
+          w.id,
+          w.committedBytes,
+          w.reservedBytes
+        ])
+      ).toEqual([
+        [first, 40, 0],
+        [second, 0, 0]
+      ])
       const entitlements = await service.workspace('member', second)
-      expect(entitlements.limits.maximumStorageBytes).toBe(100)
-      expect(entitlements.usage).toEqual({ committedStorageBytes: 40, reservedStorageBytes: 0 })
+      expect(entitlements.limits.maximumStorageBytes).toBeNull()
+      expect(entitlements.usage).toEqual({
+        scope: 'workspace',
+        storageFull: false,
+        committedStorageBytes: 0,
+        reservedStorageBytes: 0
+      })
+      expect((await service.workspace('owner', second)).usage.committedStorageBytes).toBe(40)
     } finally {
       await runtime.close()
     }

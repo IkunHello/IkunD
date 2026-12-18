@@ -12,7 +12,10 @@ import {
   activeStorageProviderID,
   openStorageAdapter,
   storageLocationOf,
+  StorageAccessRevokedError,
   StorageDocumentInTrashError,
+  StorageFileTooLargeError,
+  StorageQuotaExceededError,
   StorageRevisionConflictError,
   StorageUnavailableError
 } from '@/app/integrations/storage'
@@ -118,7 +121,8 @@ async function runJob(job: OutboxJob): Promise<void> {
         syncStatus: 'synced',
         lastSyncedAt: new Date().toISOString(),
         lastSyncError: null,
-        conflictRevision: null
+        conflictRevision: null,
+        quotaShortfall: null
       },
       { expectedRevision: job.revision }
     )
@@ -213,6 +217,65 @@ async function pumpOnce(): Promise<void> {
       }
       setSyncUI('error', message)
       // Other work carries on: the next pump finds the queue's next due job and wakes for it.
+      scheduleWake(50)
+      return
+    }
+    if (error instanceof StorageQuotaExceededError) {
+      // Storage is full: keep local edits safely on device and park upload until space is freed.
+      await getLocalCanvasStore().updateMeta(job.canvasId, {
+        syncStatus: 'quota',
+        lastSyncError: message,
+        quotaShortfall: error.shortfall
+      })
+      await outbox.update({ ...job, nextAttemptAt: PARKED_ATTEMPT_AT })
+      const quotaBlocked = await getLocalCanvasStore().getMeta(job.canvasId)
+      if (quotaBlocked) {
+        emitStorageWorkspaceEvent({
+          ...storageLocationOf(quotaBlocked),
+          documentId: job.canvasId,
+          kind: 'changed'
+        })
+      }
+      setSyncUI('error', message)
+      scheduleWake(50)
+      return
+    }
+    if (error instanceof StorageAccessRevokedError) {
+      // Member lost edit access: stop syncing and never auto-upload to personal space.
+      await getLocalCanvasStore().updateMeta(job.canvasId, {
+        syncStatus: 'revoked',
+        lastSyncError: message,
+        quotaShortfall: null
+      })
+      await outbox.update({ ...job, nextAttemptAt: PARKED_ATTEMPT_AT })
+      const revoked = await getLocalCanvasStore().getMeta(job.canvasId)
+      if (revoked) {
+        emitStorageWorkspaceEvent({
+          ...storageLocationOf(revoked),
+          documentId: job.canvasId,
+          kind: 'changed'
+        })
+      }
+      setSyncUI('error', message)
+      scheduleWake(50)
+      return
+    }
+    if (error instanceof StorageFileTooLargeError) {
+      await getLocalCanvasStore().updateMeta(job.canvasId, {
+        syncStatus: 'error',
+        lastSyncError: message,
+        quotaShortfall: null
+      })
+      await outbox.update({ ...job, nextAttemptAt: PARKED_ATTEMPT_AT })
+      const tooLarge = await getLocalCanvasStore().getMeta(job.canvasId)
+      if (tooLarge) {
+        emitStorageWorkspaceEvent({
+          ...storageLocationOf(tooLarge),
+          documentId: job.canvasId,
+          kind: 'changed'
+        })
+      }
+      setSyncUI('error', message)
       scheduleWake(50)
       return
     }

@@ -78,7 +78,8 @@ export function createIdbRecoveryStore(): RecoveryStore {
         documentName: input.documentName || 'Untitled',
         updatedAt: new Date().toISOString(),
         byteLength: input.figBytes.byteLength,
-        formatVersion: 1
+        formatVersion: 1,
+        ...(input.scope ? { scope: input.scope } : {})
       }
       await Promise.all([
         transaction.objectStore('meta').put(metadata),

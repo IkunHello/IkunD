@@ -21,6 +21,8 @@ export type CloudSyncState =
   | 'conflict'
   | 'error'
   | 'trashed'
+  | 'quota'
+  | 'revoked'
 
 export type CloudDocumentRow = {
   id: string

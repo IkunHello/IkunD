@@ -59,9 +59,12 @@ import { createDocumentThumbnail } from './thumbnail'
 
 export type DocumentServiceOptions = {
   policy?: CloudPolicy
+  deploymentMode?: 'official' | 'self-hosted'
   technicalMaximumUploadBytes?: number
   /** Called once a save adds a checkpoint to the document's history. */
   onVersionsChanged?: (documentId: string) => void
+  /** Called when a storage-limit transition requires open collaboration rooms to refresh. */
+  onDocumentAccessChanged?: (documentId: string) => void
   /** How long Trash keeps documents, the grace of one deleted forever, and the cleanup lease. */
   trash?: DocumentTrashOptions
   /** Where cleanup the service runs itself, such as of expired uploads, reports a failure. */
@@ -114,7 +117,12 @@ export function createDocumentService(
   const cleanup = createUploadCleanupService(database, objects, options.reportError)
   const quota = createStorageQuotaService(database)
   const images = createDocumentImages(database, objects, quota)
-  const trash = createDocumentTrash(database, objects, options.trash ?? DEFAULT_TRASH_OPTIONS)
+  const trash = createDocumentTrash(database, objects, {
+    ...(options.trash ?? DEFAULT_TRASH_OPTIONS),
+    policy: options.policy,
+    deploymentMode: options.deploymentMode,
+    onDocumentAccessChanged: options.onDocumentAccessChanged
+  })
   const { objectUploads, ...uploads } = createDocumentUploads(database, objects, {
     quota,
     images,

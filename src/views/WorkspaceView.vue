@@ -90,6 +90,7 @@ watch(
     if (store) setActiveEditorStore(store)
   }
 )
+const showTabBar = !__OPENPENCIL_CLOUD_SITE__
 const router = useRouter()
 const createdInitialTab = tabCount() === 0
 // Home is pinned first everywhere but tests and the demo, and opens in front, as Figma's does:
@@ -318,7 +319,7 @@ onUnmounted(() => {
 <template>
   <div data-test-id="editor-root" class="flex h-screen w-screen flex-col">
     <!-- First, because on the desktop it can be the window's title bar (`src/app/shell/title-bar`). -->
-    <TabBar />
+    <TabBar v-if="showTabBar" />
     <CloudMovingBanner />
     <FileApiBanner />
     <ColorSpaceBanner />

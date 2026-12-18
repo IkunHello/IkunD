@@ -403,5 +403,18 @@
   "reportEmailInvalid": "メールアドレスを入力するか、空欄のままにしてください。",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "このデバイスに保存済み（空き容量待ち）",
+  "statusQuotaShortfall": "残り {available}、今回の保存には {required} 必要です（{shortfall} 不足）。変更はこのデバイスに保持されています。",
+  "statusQuotaAskOwner": "ワークスペースの所有者に容量の整理または拡張を依頼してください。",
+  "statusManageSpace": "容量を管理",
+  "statusSaveLocalCopy": "ローカルコピーを保存",
+  "statusLocalSaveFailed": "変更が保存されていません",
+  "statusLocalSaveFailedDetail": "ブラウザのローカル保存に失敗しました。閉じる前にローカルコピーをダウンロードしてください。",
+  "statusAccessRevoked": "編集権限がありません",
+  "statusAccessRevokedDetail": "このファイルの編集権限が失われたため同期を停止しました。変更を残すにはローカルコピーを保存してください。",
+  "leaveUnsyncedTitle": "未同期の変更があります",
+  "leaveUnsyncedDetail": "クラウドへの同期が完了していない変更があります。",
+  "leaveStay": "このページに残る",
+  "leaveAnyway": "そのまま離れる"
 }

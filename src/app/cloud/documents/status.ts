@@ -3,6 +3,12 @@ import { computed, shallowRef, watch } from 'vue'
 
 import type { StorageDocumentBinding } from '@/app/integrations/storage/types'
 import { getLocalCanvasStore, type LocalCanvasMeta } from '@/app/storage/local-store'
+import {
+  localPersistenceFailedStores,
+  markLocalPersistenceFailed,
+  hasLocalPersistenceFailed,
+  hasAnyLocalPersistenceFailure
+} from '@/app/storage/sync/local-failure'
 import { pendingSyncCount, syncUIState, uploadProgressByCanvas } from '@/app/storage/sync'
 import { onStorageWorkspaceEvent } from '@/app/storage/workspace/events'
 
@@ -20,6 +26,24 @@ export type CloudSyncState =
   | 'conflict'
   | 'error'
   | 'trashed'
+  | 'quota'
+  | 'revoked'
+
+export {
+  hasAnyLocalPersistenceFailure,
+  hasLocalPersistenceFailed,
+  localPersistenceFailedStores,
+  markLocalPersistenceFailed
+}
+
+/** The signed-in Cloud account ID for a storage location, or null when not a signed-in Cloud server. */
+export function cloudAccountIdForLocation(location: {
+  providerId: string
+  profileId?: string
+}): string | null {
+  if (location.providerId !== CLOUD_STORAGE_PROVIDER_ID || !location.profileId) return null
+  return cloudConnection(location.profileId).account?.id ?? null
+}
 
 /**
  * The state from what this device recorded about the document: a choice to make or a failure
@@ -33,6 +57,8 @@ export function cloudSyncState(
   online: boolean
 ): CloudSyncState {
   if (meta?.syncStatus === 'conflict') return 'conflict'
+  if (meta?.syncStatus === 'quota') return 'quota'
+  if (meta?.syncStatus === 'revoked') return 'revoked'
   if (meta?.syncStatus === 'error') return 'error'
   if (meta?.syncStatus === 'trashed') return 'trashed'
   if (uploading) return 'uploading'
@@ -88,13 +114,16 @@ export function useCloudDocumentStatus(binding: () => StorageDocumentBinding | n
     if (!current || !isCloudBinding(current) || !current.profileId) return null
     const server = findCloudServer(current.profileId)
     if (!server) return null
-    const workspace = cloudConnection(server.id).workspaces.find(
+    const connection = cloudConnection(server.id)
+    const workspace = connection.workspaces.find(
       (candidate) => candidate.id === current.containerId
     )
     return {
       serverId: server.id,
       host: cloudServerHost(server.url),
-      workspace: workspace?.name
+      workspace: workspace?.name,
+      role: workspace?.role ?? null,
+      isOwner: workspace?.owner === true
     }
   })
 

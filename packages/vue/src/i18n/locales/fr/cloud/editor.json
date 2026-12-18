@@ -407,5 +407,18 @@
   "reportEmailInvalid": "Saisissez une adresse e-mail, ou laissez vide.",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "Enregistré sur cet appareil, en attente d’espace",
+  "statusQuotaShortfall": "Il reste {available} ; cet enregistrement nécessite {required} ({shortfall} manquants). Vos modifications restent sur cet appareil.",
+  "statusQuotaAskOwner": "Demandez au propriétaire de l’espace de travail de libérer de l’espace ou de changer d’offre.",
+  "statusManageSpace": "Gérer l’espace",
+  "statusSaveLocalCopy": "Enregistrer une copie locale",
+  "statusLocalSaveFailed": "Modifications non enregistrées",
+  "statusLocalSaveFailedDetail": "Le stockage du navigateur n’a pas pu enregistrer vos modifications. Téléchargez une copie locale avant de fermer.",
+  "statusAccessRevoked": "Accès retiré",
+  "statusAccessRevokedDetail": "Vous n’avez plus l’autorisation de modifier ce fichier. La synchronisation est arrêtée ; enregistrez une copie locale.",
+  "leaveUnsyncedTitle": "Modifications non synchronisées",
+  "leaveUnsyncedDetail": "Ce fichier comporte des modifications dont la synchronisation vers le cloud n’est pas terminée.",
+  "leaveStay": "Rester sur la page",
+  "leaveAnyway": "Quitter quand même"
 }

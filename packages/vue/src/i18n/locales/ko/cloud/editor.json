@@ -403,5 +403,18 @@
   "versionCopyName": "{name} (사본)",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "이 기기에 저장됨, 공간 확보 대기 중",
+  "statusQuotaShortfall": "남은 공간 {available}, 이번 저장에 {required} 필요({shortfall} 부족). 변경 사항은 이 기기에 안전하게 보관됩니다.",
+  "statusQuotaAskOwner": "워크스페이스 소유자에게 공간 정리 또는 용량 확장을 요청하세요.",
+  "statusManageSpace": "공간 관리",
+  "statusSaveLocalCopy": "로컬 사본 저장",
+  "statusLocalSaveFailed": "변경 사항이 저장되지 않음",
+  "statusLocalSaveFailedDetail": "브라우저 저장소에 변경 사항을 기록하지 못했습니다. 닫기 전에 로컬 사본을 다운로드하세요.",
+  "statusAccessRevoked": "편집 권한이 제거됨",
+  "statusAccessRevokedDetail": "이 파일의 편집 권한이 없어 동기화가 중단되었습니다. 변경 사항을 보관하려면 로컬 사본을 저장하세요.",
+  "leaveUnsyncedTitle": "동기화되지 않은 변경 사항",
+  "leaveUnsyncedDetail": "클라우드에 아직 동기화되지 않은 변경 사항이 있습니다.",
+  "leaveStay": "페이지에 머무르기",
+  "leaveAnyway": "그래도 나가기"
 }

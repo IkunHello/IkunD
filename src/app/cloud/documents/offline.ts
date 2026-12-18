@@ -11,7 +11,8 @@ export async function openCachedCloudDocument(documentId: string, server: CloudS
     !local?.hasFig ||
     local.tombstoned ||
     local.profileId !== server.id ||
-    local.providerId !== CLOUD_STORAGE_PROVIDER_ID
+    local.providerId !== CLOUD_STORAGE_PROVIDER_ID ||
+    (local.accountId && local.accountId !== server.account.id)
   )
     return false
   await openStorageDocumentInNewTab(

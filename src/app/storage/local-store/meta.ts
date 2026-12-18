@@ -70,6 +70,8 @@ export function buildWriteMeta(
       input.remoteRevision !== undefined
         ? input.name
         : (existing?.lastSyncedName ?? existing?.name ?? input.name),
+    quotaShortfall: input.syncStatus === 'synced' ? null : (existing?.quotaShortfall ?? null),
+    accountId: input.accountId !== undefined ? input.accountId : (existing?.accountId ?? null),
     ...writtenRevisions(input, existing)
   }
 }
@@ -91,7 +93,9 @@ export function buildIndexMeta(
     hasThumb: input.hasThumb ?? existing?.hasThumb ?? false,
     remoteRevision: input.remoteRevision ?? existing?.remoteRevision ?? null,
     lastSyncedName: existing?.lastSyncedName ?? input.name,
-    conflictRevision: existing?.conflictRevision ?? null
+    conflictRevision: existing?.conflictRevision ?? null,
+    quotaShortfall: existing?.quotaShortfall ?? null,
+    accountId: input.accountId !== undefined ? input.accountId : (existing?.accountId ?? null)
   }
 }
 

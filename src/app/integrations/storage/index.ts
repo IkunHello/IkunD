@@ -11,11 +11,15 @@ export { createS3StorageAdapter } from './s3/adapter'
 export type { S3StorageAdapter } from './s3/adapter'
 export type { S3CompatibleConfig, S3ConnectionResult } from './s3/types'
 export {
+  StorageAccessRevokedError,
   StorageConnectionError,
   StorageDocumentInTrashError,
+  StorageFileTooLargeError,
+  StorageQuotaExceededError,
   StorageRevisionConflictError,
   StorageUnavailableError
 } from './errors'
+export type { StorageQuotaShortfall } from './errors'
 export {
   DEFAULT_STORAGE_PROFILE,
   sameStorageDocument,

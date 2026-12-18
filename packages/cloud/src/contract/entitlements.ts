@@ -21,6 +21,8 @@ export const workspaceEntitlementsSchema = v.object({
     )
   }),
   usage: v.object({
+    scope: v.optional(v.picklist(['workspace', 'account'])),
+    storageFull: v.optional(v.boolean()),
     committedStorageBytes: v.pipe(v.number(), v.integer(), v.minValue(0)),
     reservedStorageBytes: v.pipe(v.number(), v.integer(), v.minValue(0))
   })
@@ -49,7 +51,29 @@ export const staticEntitlementsSchema = v.object({
     }),
     {}
   ),
-  storage: v.optional(v.object({ maximumBytes: v.optional(planPositiveIntegerSchema) }), {}),
+  storage: v.optional(
+    v.object({
+      maximumBytes: v.optional(planPositiveIntegerSchema),
+      capacity: v.optional(
+        v.object({
+          periods: v.array(
+            v.object({
+              sku: v.picklist(['S5', 'S20', 'S50']),
+              startAt: v.pipe(v.string(), v.isoTimestamp()),
+              endAt: v.pipe(v.string(), v.isoTimestamp())
+            })
+          ),
+          protection: v.optional(
+            v.object({
+              bytes: planPositiveIntegerSchema,
+              until: v.nullable(v.pipe(v.string(), v.isoTimestamp()))
+            })
+          )
+        })
+      )
+    }),
+    {}
+  ),
   sharing: v.optional(
     v.object({
       links: v.optional(v.boolean()),

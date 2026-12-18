@@ -15,16 +15,50 @@ import { findCloudServer } from '@/app/cloud/servers/store'
 import { cloudAPIClient, recheckedCloudConnection } from '@/app/cloud/sessions/connection'
 
 import {
+  StorageAccessRevokedError,
   StorageConnectionError,
   StorageDocumentInTrashError,
+  StorageFileTooLargeError,
+  StorageQuotaExceededError,
   StorageRevisionConflictError,
-  StorageUnavailableError
+  StorageUnavailableError,
+  type StorageQuotaShortfall
 } from '../errors'
 import { storageFetch } from '../s3/fetch'
 import type { StorageAdapter, StorageProviderRuntime } from '../types'
 
 function revisionConflict(error: unknown): boolean {
   return error instanceof CloudAPIError && error.code === 'revision_conflict'
+}
+
+function quotaExceeded(error: unknown): boolean {
+  return error instanceof CloudAPIError && error.code === 'storage_quota_exceeded'
+}
+
+function accessRevoked(error: unknown): boolean {
+  return (
+    error instanceof CloudAPIError &&
+    (error.code === 'forbidden' || error.code === 'not_found' || error.status === 403)
+  )
+}
+
+function fileTooLarge(error: unknown): boolean {
+  return error instanceof CloudAPIError && error.status === 413
+}
+
+async function resolveQuotaShortfall(
+  cloud: CloudAPIClient,
+  workspaceId: string,
+  requiredBytes: number
+): Promise<StorageQuotaShortfall> {
+  const entitlements = await cloud.getWorkspaceEntitlements(workspaceId).catch(() => null)
+  if (!entitlements || entitlements.limits.maximumStorageBytes === null) {
+    return { requiredBytes, availableBytes: null, shortfallBytes: null }
+  }
+  const used = entitlements.usage.committedStorageBytes + entitlements.usage.reservedStorageBytes
+  const availableBytes = Math.max(0, entitlements.limits.maximumStorageBytes - used)
+  const shortfallBytes = Math.max(0, requiredBytes - availableBytes)
+  return { requiredBytes, availableBytes, shortfallBytes }
 }
 
 /**
@@ -142,10 +176,19 @@ export function createCloudStorageAdapter(
       const kind = figArchiveKind(bytes) ?? 'design'
       // Without a revision this is the first save; the document may not exist on the server yet.
       if (!baseRevision && !(await listed(id))) {
-        await cloud.createDocument(workspaceId(), { id, name, kind }).catch((error: unknown) => {
+        await cloud.createDocument(workspaceId(), { id, name, kind }).catch(async (error: unknown) => {
           // Someone moved the file to Trash before its first save landed; saves wait for a restore.
           if (error instanceof CloudAPIError && error.code === 'document_in_trash') {
             throw new StorageDocumentInTrashError('This file is in Cloud Trash')
+          }
+          if (quotaExceeded(error)) {
+            throw new StorageQuotaExceededError(
+              'Cloud storage is full',
+              await resolveQuotaShortfall(cloud, workspaceId(), bytes.byteLength)
+            )
+          }
+          if (accessRevoked(error)) {
+            throw new StorageAccessRevokedError('You no longer have permission to edit this file')
           }
           throw error
         })
@@ -183,6 +226,28 @@ export function createCloudStorageAdapter(
       } catch (error) {
         if (revisionConflict(error)) {
           throw new StorageRevisionConflictError((await listed(id))?.currentRevisionId ?? null)
+        }
+        if (error instanceof CloudAPIError && error.code === 'document_in_trash') {
+          throw new StorageDocumentInTrashError('This file is in Cloud Trash')
+        }
+        if (quotaExceeded(error)) {
+          throw new StorageQuotaExceededError(
+            'Cloud storage is full',
+            await resolveQuotaShortfall(cloud, workspaceId(), bytes.byteLength)
+          )
+        }
+        if (fileTooLarge(error)) {
+          const entitlements = await cloud
+            .getWorkspaceEntitlements(workspaceId())
+            .catch(() => null)
+          throw new StorageFileTooLargeError(
+            'This file exceeds the workspace file size limit',
+            entitlements?.limits.maximumFileBytes ?? null,
+            bytes.byteLength
+          )
+        }
+        if (accessRevoked(error)) {
+          throw new StorageAccessRevokedError('You no longer have permission to edit this file')
         }
         throw error
       }

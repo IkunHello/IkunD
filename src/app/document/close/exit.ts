@@ -1,5 +1,7 @@
 import { exit } from '@tauri-apps/plugin-process'
 
+import { pendingSyncCount } from '@/app/storage/sync'
+import { hasAnyLocalPersistenceFailure } from '@/app/storage/sync/local-failure'
 import { allTabs, prepareForClose } from '@/app/tabs'
 
 /** Shared approval so the window close handler and the Quit item cannot prompt twice. */
@@ -28,7 +30,13 @@ export function createExitApproval(
   }
 }
 
-const approval = createExitApproval(prepareForClose, () => allTabs.value.some((tab) => tab.isDirty))
+const approval = createExitApproval(
+  prepareForClose,
+  () =>
+    allTabs.value.some((tab) => tab.isDirty) ||
+    pendingSyncCount.value > 0 ||
+    hasAnyLocalPersistenceFailure()
+)
 
 /** True once every open document agreed to close, so later requests skip the prompt. */
 export function isExitApproved(): boolean {

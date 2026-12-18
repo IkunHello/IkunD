@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IkunD · 年费容量测算</title>
+<style>body{font:15px/1.7 system-ui;background:#f3f6fb;color:#172540;margin:auto;max-width:1000px;padding:26px}section{background:white;border-radius:20px;padding:24px;margin:18px 0}#fields,#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px}input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #ccd7ee;border-radius:8px;font-size:16px}strong{display:block;color:#1d4ed8;font-size:25px}table{border-collapse:collapse;width:100%;min-width:580px}td,th{text-align:right;border-bottom:1px solid #edf1fa;padding:9px}input.small{width:78px}button{background:#1d4ed8;color:white;border:0;padding:10px 18px;border-radius:30px;cursor:pointer}p{color:#536685}section{overflow:auto}h2{margin-top:0;font-size:18px}</style>
+<h1>IkunD · 年费容量测算</h1><p>按独立计费空间估算。人民币，1 GB 按 1024 MB。默认值为规划假设，替换为实际账单后再定价。所有计算仅在本机执行。</p>
+<section id="results"></section>
+<section><h2>运营与成本假设</h2><div id="fields"></div></section>
+<section><h2>容量档位 · 每个空间每年</h2><table><thead><tr><th>总量 GB</th><th>年费 ¥</th><th>销量权重</th><th>月出网预算 GB</th><th>其他成本 ¥/年</th><th>预计贡献 ¥</th><th>满额贡献 ¥</th></tr></thead><tbody id="plans"></tbody></table><p>销量权重按比例归一。预计贡献按上方平均用量比例计算，满额指全年占满空间并每月用足流量预算。其他成本含请求、邮件、增量计算等。两项贡献都未扣除免费用户及固定成本。</p></section>
+<section><h2>付费占比敏感性</h2><div id="cases"></div><p>月结余 = 活跃空间数 × [付费占比 × 加权年贡献 − (1 − 付费占比) × 免费年成本] ÷ 12 − 沉睡空间月存储 − 固定月成本。按年费均摊，不代表当月回款。月固定成本请包含服务器、数据库备份、基础带宽和监控，另填人力。其他收入不计入。</p><button onclick="location.reload()">恢复默认假设</button> <button onclick="print()">打印或另存 PDF</button></section>
+<p>参考 <a href="https://help.aliyun.com/zh/oss/billing-examples">阿里云计费示例</a> · <a href="https://www.aliyun.com/product/oss/pricing">OSS 定价</a>。备份默认按同容量独立副本估算，跨地域复制、CDN、图片处理等额外支出需另计。</p>
+<script>
+const $=id=>document.getElementById(id)
+const inputs=[['活跃空间数',10000],['付费比例 %',6],['沉睡空间数',20000],['沉睡平均 GB',.03],['固定成本 ¥/月',1000],['额外人力 ¥/月',0],['主存储 ¥/GB/月',.15],['备份折合 ¥/GB/月',.12],['公网出网 ¥/GB',.5],['支付等预留 %',5.6],['免费平均存储 GB',.1],['免费平均出网 GB/月',.12],['免费其他 ¥/月',.02],['付费空间平均使用 %',40],['付费流量预算使用 %',50]]
+const field=(v,cls='')=>'<input type="number" min="0" step="any" class="'+cls+'" value="'+v+'">'
+$('fields').innerHTML=inputs.map(([k,v])=>'<label>'+k+field(v)+'</label>').join('')
+$('plans').innerHTML=[[5,39,60,2,3],[20,119,30,6,6],[50,299,10,14,12]].map(row=>'<tr>'+row.map(n=>'<td>'+field(n,'small')+'</td>').join('')+'<td></td><td></td></tr>').join('')
+const values=e=>Array.from(e.querySelectorAll('input'),x=>Math.max(0,Number(x.value)))
+function update(){
+let [a,p,d,h,k,l,s,b,e,f,u,v,w,x,y]=values($('fields'));p=Math.min(p,100);f=Math.min(f,100)
+let sum=0,total=0
+for(let row of $('plans').rows){
+let [q,r,t,g,o]=values(row),net=r*(1-f/100)-o,c=q*(s+b)*12,z=g*e*12,base=net-c*x/100-z*y/100
+row.cells[5].textContent=base.toFixed(2);row.cells[6].textContent=(net-c-z).toFixed(2);sum+=t;total+=base*t}
+let margin=total/(sum||1),free=12*(u*(s+b)+v*e+w),fixed=k+l+d*h*(s+b),profit=i=>a*(i/100*(margin+free)-free)/12-fixed
+let need=margin+free>0?Math.ceil((fixed*12+a*free)/(margin+free)):Infinity
+$('results').innerHTML=[['月结余','¥'+profit(p).toFixed(2)],['保本付费空间',need<=a&&a?need+' 个 · '+(need/a*100).toFixed(2)+'%':'当前规模无法保本'],['免费年成本','¥'+free.toFixed(3)],['付费年贡献','¥'+margin.toFixed(2)]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')
+$('cases').innerHTML=[3,5,6,8,10].map(i=>i+'%　每月 ¥'+profit(i).toFixed(2)).join('<br>')}
+document.oninput=update;update()
+</script></html>

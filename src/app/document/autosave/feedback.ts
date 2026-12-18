@@ -12,6 +12,7 @@ import {
 import type { EditorStore } from '@/app/editor/session'
 import { notificationMessages } from '@/app/i18n/notifications'
 import { notify } from '@/app/shell/notifications'
+import { markLocalPersistenceFailed } from '@/app/storage/sync/local-failure'
 import { allTabs, getTabForStore, getTabsSnapshot, switchTab, type Tab } from '@/app/tabs'
 
 /**
@@ -34,10 +35,14 @@ function reportAutosaves({ id, store }: Tab): () => void {
   const stopSaved = watch(
     () => store.hasUnsavedChanges(),
     (unsaved) => {
-      if (!unsaved) clearSaveFailure(store)
+      if (!unsaved) {
+        markLocalPersistenceFailed(store, false)
+        clearSaveFailure(store)
+      }
     }
   )
   const failed = store.onAutosaveFailed((error) => {
+    markLocalPersistenceFailed(store, true)
     // Shown even when an undo made the document clean meanwhile: a write that failed partway, such
     // as through a symbolic link, may have changed the file, and Retry writes it again.
     showSaveFailure(
@@ -60,6 +65,7 @@ function reportAutosaves({ id, store }: Tab): () => void {
   return () => {
     stopSaved()
     failed.off()
+    markLocalPersistenceFailed(store, false)
     clearSaveFailure(store)
   }
 }

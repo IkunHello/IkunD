@@ -88,6 +88,22 @@ export function isCloudBinding(): boolean {
   return false
 }
 
+export function cloudAccountIdForLocation(): string | null {
+  return null
+}
+
+export function markLocalPersistenceFailed(): void {
+  // Without Cloud there is no Cloud status indicator to update.
+}
+
+export function hasLocalPersistenceFailed(): boolean {
+  return false
+}
+
+export function hasAnyLocalPersistenceFailure(): boolean {
+  return false
+}
+
 /** Save, as it is without Cloud. */
 export function saveDocument(store: EditorStore): Promise<unknown> {
   return store.saveFigFile()

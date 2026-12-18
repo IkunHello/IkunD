@@ -23,6 +23,7 @@ import { pendingSyncCount, syncUIState, uploadProgressByCanvas } from '@/app/sto
 import { createStoredDocument } from '@/app/storage/workspace/create'
 import { createStorageWorkspaceSource } from '@/app/storage/workspace/source'
 import { openStorageDocumentInNewTab } from '@/app/tabs'
+import CloudSpaceManager from '@/components/home/cloud/CloudSpaceManager.vue'
 import DocumentDeleteDialog from '@/components/home/document/DocumentDeleteDialog.vue'
 
 import CloudWorkspaceView from './CloudWorkspaceView.vue'
@@ -74,7 +75,17 @@ const metas = computedAsync<ReadonlyMap<string, LocalCanvasMeta>>(async () => {
   return new Map(here.map((meta) => [meta.id, meta]))
 }, new Map())
 
-const usage = computedAsync<{ usedBytes: number; totalBytes: number | null } | null>(async () => {
+const spaceApi = computed(() => {
+  const server = findCloudServer(serverId)
+  const discovery = cloudConnection(serverId).discovery
+  return server && discovery ? cloudAPIClient(server, discovery) : null
+})
+const usage = computedAsync<{
+  usedBytes: number
+  totalBytes: number | null
+  reservedBytes?: number
+  storageFull?: boolean
+} | null>(async () => {
   void files.documents.value
   const workspaceId = workspace.id
   const server = findCloudServer(serverId)
@@ -85,7 +96,12 @@ const usage = computedAsync<{ usedBytes: number; totalBytes: number | null } | n
       server,
       discovery
     ).getWorkspaceEntitlements(workspaceId)
-    return { usedBytes: used.committedStorageBytes, totalBytes: limits.maximumStorageBytes }
+    return {
+      reservedBytes: used.reservedStorageBytes,
+      storageFull: used.storageFull ?? false,
+      usedBytes: used.committedStorageBytes,
+      totalBytes: limits.maximumStorageBytes
+    }
   } catch {
     // Usage is a detail; the files still list without it.
     return null
@@ -193,7 +209,15 @@ function refresh() {
     @refresh="refresh"
     @new-design="createStoredDocument(location)"
     @review-conflicts="reviewConflicts"
-  />
+  >
+    <CloudSpaceManager
+      v-if="spaceApi"
+      :key="serverId + workspace.id"
+      :api="spaceApi"
+      :workspace="workspace"
+      @changed="refresh"
+    />
+  </CloudWorkspaceView>
   <DocumentDeleteDialog
     v-model:document="deleting"
     :location="location"

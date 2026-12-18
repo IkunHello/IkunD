@@ -1,5 +1,6 @@
 import { watch } from 'vue'
 
+import { getRecoveryStore } from '@/app/document/recovery/store'
 import { forgetRecentStorageProfile } from '@/app/recent-files'
 import { getLocalCanvasStore } from '@/app/storage/local-store'
 
@@ -25,6 +26,14 @@ export async function forgetCloudAccountCopies(serverId: string): Promise<void> 
           !copy.tombstoned
       )
       .map((copy) => store.remove(copy.id, { unchangedFrom: copy }))
+  )
+  // Also purge recovery copies scoped to this server so another account cannot read them after sign-out.
+  const recovery = getRecoveryStore()
+  const snapshots = await recovery.list().catch(() => [])
+  await Promise.all(
+    snapshots
+      .filter((snapshot) => snapshot.scope?.serverId === serverId)
+      .map((snapshot) => recovery.remove(snapshot.id))
   )
 }
 

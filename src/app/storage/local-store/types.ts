@@ -1,4 +1,4 @@
-import type { StorageProviderID } from '@/app/integrations/storage/types'
+import type { StorageProviderID, StorageQuotaShortfall } from '@/app/integrations/storage'
 
 /** Where a stored canvas lives besides its provider; see `StorageLocation`. */
 type LocalCanvasLocation = {
@@ -6,8 +6,19 @@ type LocalCanvasLocation = {
   containerId?: string
 }
 
-/** `trashed`: the provider holds the document in its Trash, and saves wait for a restore. */
-export type LocalSyncStatus = 'synced' | 'pending' | 'error' | 'conflict' | 'trashed'
+/**
+ * `trashed`: the provider holds the document in its Trash, and saves wait for a restore.
+ * `quota`: the workspace owner's storage is full; edits stay safe on device until space is freed.
+ * `revoked`: this account lost edit access; sync stops without auto-uploading elsewhere.
+ */
+export type LocalSyncStatus =
+  | 'synced'
+  | 'pending'
+  | 'error'
+  | 'conflict'
+  | 'trashed'
+  | 'quota'
+  | 'revoked'
 
 /** Metadata for a stored canvas cached on device (document bytes stored separately). */
 export type LocalCanvasMeta = LocalCanvasLocation & {
@@ -34,6 +45,10 @@ export type LocalCanvasMeta = LocalCanvasLocation & {
   lastSyncedName?: string
   /** The newer provider revision found when an upload conflicted, kept until resolved. */
   conflictRevision?: string | null
+  /** Byte shortfall reported when a Cloud save hit the owner's storage limit. */
+  quotaShortfall?: StorageQuotaShortfall | null
+  /** The Cloud account that wrote this local copy, so signing out isolates it from other accounts. */
+  accountId?: string | null
 }
 
 /** Index-only row for remote canvases not yet downloaded (no fig body). */
@@ -64,6 +79,8 @@ export type LocalCanvasWriteInput = LocalCanvasLocation & {
   syncStatus?: LocalSyncStatus
   /** Replaces the base revision, as when the bytes come straight from the provider. */
   remoteRevision?: string | null
+  /** The Cloud account that owns this local copy. */
+  accountId?: string | null
 }
 
 /** The state a copy must still be in for a conditional removal to go ahead. */

@@ -407,5 +407,18 @@
   "reportEmailInvalid": "Escribe un correo o déjalo vacío.",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "Guardado en este dispositivo, esperando espacio",
+  "statusQuotaShortfall": "Quedan {available}; este guardado necesita {required} (faltan {shortfall}). Tus cambios permanecen en este dispositivo.",
+  "statusQuotaAskOwner": "Pide al propietario del espacio de trabajo que libere espacio o amplíe el plan.",
+  "statusManageSpace": "Gestionar espacio",
+  "statusSaveLocalCopy": "Guardar copia local",
+  "statusLocalSaveFailed": "Cambios no guardados",
+  "statusLocalSaveFailedDetail": "El almacenamiento del navegador no pudo guardar tus cambios. Descarga una copia local antes de cerrar.",
+  "statusAccessRevoked": "Acceso revocado",
+  "statusAccessRevokedDetail": "Ya no tienes permiso para editar este archivo. La sincronización se detuvo; guarda una copia local para conservar tus cambios.",
+  "leaveUnsyncedTitle": "Cambios sin sincronizar",
+  "leaveUnsyncedDetail": "Este archivo tiene cambios que aún no han terminado de sincronizarse con la nube.",
+  "leaveStay": "Permanecer en la página",
+  "leaveAnyway": "Salir de todos modos"
 }

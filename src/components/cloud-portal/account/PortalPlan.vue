@@ -5,6 +5,7 @@ import { useMessages } from '@open-pencil/vue/i18n'
 
 import { formatNumber } from '@/app/i18n/number'
 import { formatStorageBytes } from '@/app/storage/format-bytes'
+import CloudStorageStatus from '@/components/home/cloud/CloudStorageStatus.vue'
 import SettingsGroup from '@/components/settings/layout/SettingsGroup.vue'
 import SettingsRow from '@/components/settings/layout/SettingsRow.vue'
 import SettingsSection from '@/components/settings/layout/SettingsSection.vue'
@@ -58,6 +59,7 @@ const credits = computed(() => {
     />
 
     <SettingsSection v-if="plan">
+      <CloudStorageStatus :storage="plan.storage" />
       <SettingsGroup>
         <SettingsRow :label="planMessages.planStorage" :description="storageLabel">
           <AppProgress

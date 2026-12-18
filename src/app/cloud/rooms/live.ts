@@ -479,6 +479,17 @@ function handleRoomAccessFailure(store: EditorStore, error: unknown): boolean {
   setRefused(store, true)
   setPermission(store, 'view')
   store.setReadOnly(true)
+  const binding = store.getStorageBinding()
+  if (binding && (error.status === 403 || error.status === 404)) {
+    void dropCanvasUploads(binding.documentId)
+      .then(() =>
+        getLocalCanvasStore().updateMeta(binding.documentId, {
+          syncStatus: 'revoked',
+          lastSyncError: error.message
+        })
+      )
+      .catch(() => undefined)
+  }
   return true
 }
 
@@ -538,8 +549,20 @@ function accountChanged(store: EditorStore): boolean {
 }
 
 /**
- * Moves a tab to its document's new room after the document was restored to a version: the old
- * room's edits are left behind, the tab shows the restored document, and it joins again.
+ * Re-checks tabs currently held read-only due to storage limits (for example after another tab
+ * freed space in Space Manager) so they regain edit access without requiring re-login.
+ */
+export async function refreshStorageLimitedRooms(): Promise<void> {
+  const limited = [...cloudRoomsAtStorageLimit.value]
+  await Promise.all(
+    limited.map((store) => rejoinCloudRoom(store).catch(() => undefined))
+  )
+}
+
+/**
+ * Moves a tab to its document's new room after the document was restored to a version or its
+ * access/quota epoch advanced: if the tab holds unsynced local edits, preserve them instead of
+ * overwriting with the server copy so the user can merge or keep a conflict copy.
  */
 export async function restartCloudRoom(store: EditorStore): Promise<void> {
   const binding = store.getStorageBinding()
@@ -548,8 +571,16 @@ export async function restartCloudRoom(store: EditorStore): Promise<void> {
   try {
     leaveCloudRoom(store)
     store.setReadOnly(true)
-    // The tab shows what it downloaded: another tab of the document may still write the local copy.
-    await reloadStorageDocumentInTab(store, await adoptStoredVersion(binding.documentId))
+    const meta = await getLocalCanvasStore().getMeta(binding.documentId).catch(() => null)
+    const hasLocalUnsynced =
+      store.hasUnsavedChanges() ||
+      meta?.syncStatus === 'pending' ||
+      meta?.syncStatus === 'quota' ||
+      meta?.syncStatus === 'conflict'
+    if (!hasLocalUnsynced) {
+      // The tab shows what it downloaded: another tab of the document may still write the local copy.
+      await reloadStorageDocumentInTab(store, await adoptStoredVersion(binding.documentId))
+    }
     // The restore is in the history now; the old room closed before it could say so.
     versionsChanged(store)
     await startCloudRoom(store, true)

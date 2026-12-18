@@ -423,5 +423,18 @@
   "versionCopyName": "{name} (نسخة)",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "محفوظ على هذا الجهاز، بانتظار مساحة",
+  "statusQuotaShortfall": "المتبقي {available}؛ يحتاج هذا الحفظ إلى {required} (ينقص {shortfall}). تبقى تعديلاتك على هذا الجهاز.",
+  "statusQuotaAskOwner": "اطلب من مالك مساحة العمل تفريغ مساحة أو الترقية.",
+  "statusManageSpace": "إدارة المساحة",
+  "statusSaveLocalCopy": "حفظ نسخة محلية",
+  "statusLocalSaveFailed": "لم يتم حفظ التعديلات",
+  "statusLocalSaveFailedDetail": "تعذر على تخزين المتصفح حفظ تعديلاتك. نزّل نسخة محلية قبل الإغلاق.",
+  "statusAccessRevoked": "تمت إزالة صلاحية الوصول",
+  "statusAccessRevokedDetail": "لم يعد لديك إذن تعديل هذا الملف. توقفت المزامنة؛ احفظ نسخة محلية للاحتفاظ بتعديلاتك.",
+  "leaveUnsyncedTitle": "تعديلات غير متزامنة",
+  "leaveUnsyncedDetail": "يحتوي هذا الملف على تعديلات لم تكتمل مزامنتها مع السحابة بعد.",
+  "leaveStay": "البقاء في الصفحة",
+  "leaveAnyway": "المغادرة على أي حال"
 }

@@ -363,35 +363,8 @@ export async function releaseUnusedImages(
   batchSize: number
 ): Promise<{ released: number; bytes: number }> {
   return database.transaction().execute(async (transaction) => {
-    const unused = await transaction
-      .selectFrom('workspaceImage')
-      .innerJoin('storageObject', 'storageObject.id', 'workspaceImage.storageObjectId')
+    const unused = await unusedWorkspaceImages(transaction, before)
       .select(['workspaceImage.workspaceId', 'workspaceImage.checksum', 'storageObject.byteSize'])
-      .where('workspaceImage.touchedAt', '<', before)
-      .where((expression) =>
-        expression.not(
-          expression.exists(
-            expression
-              .selectFrom('revisionImage')
-              .select('revisionImage.name')
-              .whereRef('revisionImage.workspaceId', '=', 'workspaceImage.workspaceId')
-              .whereRef('revisionImage.checksum', '=', 'workspaceImage.checksum')
-          )
-        )
-      )
-      // A revision's cover is the workspace's image too, kept while a revision shows it.
-      .where((expression) =>
-        expression.not(
-          expression.exists(
-            expression
-              .selectFrom('documentRevision')
-              .innerJoin('document', 'document.id', 'documentRevision.documentId')
-              .select('documentRevision.id')
-              .whereRef('document.workspaceId', '=', 'workspaceImage.workspaceId')
-              .whereRef('documentRevision.coverChecksum', '=', 'workspaceImage.checksum')
-          )
-        )
-      )
       .limit(batchSize)
       .forUpdate('workspaceImage')
       .skipLocked()
@@ -474,4 +447,38 @@ export async function currentImageUsage(
     )
     .executeTakeFirstOrThrow()
   return { objectCount: Number(usage.objectCount), bytesUsed: Number(usage.bytesUsed) }
+}
+
+export function unusedWorkspaceImages(database: Kysely<CloudDatabase>, before: Date) {
+  return (
+    database
+      .selectFrom('workspaceImage')
+      .innerJoin('storageObject', 'storageObject.id', 'workspaceImage.storageObjectId')
+
+      .where('workspaceImage.touchedAt', '<', before)
+      .where((expression) =>
+        expression.not(
+          expression.exists(
+            expression
+              .selectFrom('revisionImage')
+              .select('revisionImage.name')
+              .whereRef('revisionImage.workspaceId', '=', 'workspaceImage.workspaceId')
+              .whereRef('revisionImage.checksum', '=', 'workspaceImage.checksum')
+          )
+        )
+      )
+      // A revision's cover is the workspace's image too, kept while a revision shows it.
+      .where((expression) =>
+        expression.not(
+          expression.exists(
+            expression
+              .selectFrom('documentRevision')
+              .innerJoin('document', 'document.id', 'documentRevision.documentId')
+              .select('documentRevision.id')
+              .whereRef('document.workspaceId', '=', 'workspaceImage.workspaceId')
+              .whereRef('documentRevision.coverChecksum', '=', 'workspaceImage.checksum')
+          )
+        )
+      )
+  )
 }

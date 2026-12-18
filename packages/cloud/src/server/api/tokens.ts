@@ -30,6 +30,8 @@ export const documentTokenRoutes = {
   restore: write.document,
   purge: write.document,
   list: read.workspace,
+  storageFiles: read.workspace,
+  storageClean: write.workspace,
   usage: read.workspace,
   create: write.workspace,
   update: write.document,
@@ -114,6 +116,7 @@ export const workspaceTokenRoutes = {
   revokeInvitation: write.personal,
   updateMember: write.personal,
   removeMember: write.personal,
+  storageWorkspaces: read.account,
   entitlements: read.workspace
 } satisfies TokenRoutesOf<typeof workspacesContract>
 

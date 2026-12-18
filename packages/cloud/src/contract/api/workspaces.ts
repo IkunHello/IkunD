@@ -39,17 +39,15 @@ export const workspacesContract = {
     .meta(at('POST', '/workspaces/{workspaceId}/folders', { successStatus: 201 }))
     .input(v.object({ params: workspaceParamsSchema, body: createFolderSchema }))
     .output(v.object({ folder: workspaceFolderSchema })),
-  renameFolder: route
-    .meta(at('PATCH', '/workspaces/{workspaceId}/folders/{folderId}'))
-    .input(
-      v.object({
-        params: v.object({
-          ...workspaceParamsSchema.entries,
-          folderId: v.pipe(v.string(), v.uuid())
-        }),
-        body: updateWorkspaceSchema
-      })
-    ),
+  renameFolder: route.meta(at('PATCH', '/workspaces/{workspaceId}/folders/{folderId}')).input(
+    v.object({
+      params: v.object({
+        ...workspaceParamsSchema.entries,
+        folderId: v.pipe(v.string(), v.uuid())
+      }),
+      body: updateWorkspaceSchema
+    })
+  ),
   removeFolder: route
     .meta(at('DELETE', '/workspaces/{workspaceId}/folders/{folderId}', { successStatus: 204 }))
     .input(
@@ -110,6 +108,18 @@ export const workspacesContract = {
   removeMember: route
     .meta(at('DELETE', '/workspaces/{workspaceId}/members/{userId}', { successStatus: 204 }))
     .input(v.object({ params: workspaceMemberParamsSchema })),
+  storageWorkspaces: route.meta(at('GET', '/account/storage-workspaces')).output(
+    v.object({
+      workspaces: v.array(
+        v.object({
+          id: v.pipe(v.string(), v.uuid()),
+          name: v.string(),
+          committedBytes: v.number(),
+          reservedBytes: v.number()
+        })
+      )
+    })
+  ),
   entitlements: route
     .meta(at('GET', '/workspaces/{workspaceId}/entitlements'))
     .input(v.object({ params: workspaceParamsSchema }))

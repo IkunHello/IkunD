@@ -407,5 +407,18 @@
   "reportEmailInvalid": "Gib eine E-Mail-Adresse ein oder lass das Feld leer.",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "Auf diesem Gerät gespeichert, wartet auf Speicherplatz",
+  "statusQuotaShortfall": "{available} frei; dieses Speichern benötigt {required} ({shortfall} fehlen). Deine Änderungen bleiben auf diesem Gerät.",
+  "statusQuotaAskOwner": "Bitte den Eigentümer des Arbeitsbereichs, Speicherplatz freizugeben oder zu erweitern.",
+  "statusManageSpace": "Speicher verwalten",
+  "statusSaveLocalCopy": "Lokale Kopie speichern",
+  "statusLocalSaveFailed": "Änderungen nicht gespeichert",
+  "statusLocalSaveFailedDetail": "Der Browserspeicher konnte deine Änderungen nicht sichern. Lade vor dem Schließen eine lokale Kopie herunter.",
+  "statusAccessRevoked": "Zugriff entzogen",
+  "statusAccessRevokedDetail": "Du hast keine Bearbeitungsrechte mehr für diese Datei. Die Synchronisierung wurde gestoppt; speichere eine lokale Kopie.",
+  "leaveUnsyncedTitle": "Nicht synchronisierte Änderungen",
+  "leaveUnsyncedDetail": "Diese Datei enthält Änderungen, die noch nicht vollständig in die Cloud übertragen wurden.",
+  "leaveStay": "Auf der Seite bleiben",
+  "leaveAnyway": "Trotzdem verlassen"
 }

@@ -240,6 +240,23 @@ export const cloudMessageDefaults = {
   statusTrashed: 'In Cloud Trash',
   statusTrashedDetail:
     'Someone moved this file to Trash. Restore it there, then try again. Your changes are safe on this device.',
+  statusQuotaPending: 'Saved on this device, waiting for space',
+  statusQuotaShortfall: params(
+    '{available} left; this save needs {required} ({shortfall} short). Your edits stay on this device.'
+  ),
+  statusQuotaAskOwner: 'Ask the workspace owner to free space or upgrade.',
+  statusManageSpace: 'Manage space',
+  statusSaveLocalCopy: 'Save local copy',
+  statusLocalSaveFailed: 'Changes not saved',
+  statusLocalSaveFailedDetail:
+    'Browser storage could not save your edits. Download a local .fig copy before closing.',
+  statusAccessRevoked: 'Access removed',
+  statusAccessRevokedDetail:
+    'You no longer have edit access to this file. Sync has stopped; save a local copy to keep your edits.',
+  leaveUnsyncedTitle: 'Unsynced changes',
+  leaveUnsyncedDetail: 'This file has changes that have not finished syncing to the cloud.',
+  leaveStay: 'Stay on page',
+  leaveAnyway: 'Leave anyway',
   statusResolve: 'Resolve',
   statusChooseVersion: 'Choose a version',
   statusOpenWorkspace: 'Open workspace',

@@ -411,5 +411,18 @@
   "reportEmailInvalid": "Wpisz adres e-mail lub zostaw puste.",
   "roleDeveloper": "Developer",
   "roleDeveloperDescription": "Inspect designs for development, without changing the board.",
-  "canDevelop": "Developer"
+  "canDevelop": "Developer",
+  "statusQuotaPending": "Zapisano na tym urządzeniu, oczekiwanie na miejsce",
+  "statusQuotaShortfall": "Pozostało {available}; ten zapis wymaga {required} (brakuje {shortfall}). Twoje zmiany pozostają na tym urządzeniu.",
+  "statusQuotaAskOwner": "Poproś właściciela przestrzeni roboczej o zwolnienie miejsca lub rozszerzenie planu.",
+  "statusManageSpace": "Zarządzaj miejscem",
+  "statusSaveLocalCopy": "Zapisz kopię lokalną",
+  "statusLocalSaveFailed": "Zmiany nie zostały zapisane",
+  "statusLocalSaveFailedDetail": "Pamięć przeglądarki nie mogła zapisać zmian. Pobierz kopię lokalną przed zamknięciem.",
+  "statusAccessRevoked": "Odebrano dostęp",
+  "statusAccessRevokedDetail": "Nie masz już uprawnień do edycji tego pliku. Synchronizacja została zatrzymana; zapisz kopię lokalną.",
+  "leaveUnsyncedTitle": "Niezsynchronizowane zmiany",
+  "leaveUnsyncedDetail": "Ten plik zawiera zmiany, które nie zostały jeszcze w pełni zsynchronizowane z chmurą.",
+  "leaveStay": "Pozostań na stronie",
+  "leaveAnyway": "Wyjdź mimo to"
 }

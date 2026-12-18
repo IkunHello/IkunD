@@ -403,5 +403,18 @@
   "reportEmailInvalid": "请输入邮箱地址，或留空。",
   "roleDeveloper": "开发权限",
   "roleDeveloperDescription": "查看和检查设计以供开发交付，不可修改原页面。",
-  "canDevelop": "开发权限"
+  "canDevelop": "开发权限",
+  "statusQuotaPending": "仅保存在本机，待同步",
+  "statusQuotaShortfall": "还剩 {available}，本次保存需要 {required}（还差 {shortfall}）。修改仅保存在本机，待同步。",
+  "statusQuotaAskOwner": "请联系空间负责人清理空间或扩容。",
+  "statusManageSpace": "管理空间",
+  "statusSaveLocalCopy": "保存本地副本",
+  "statusLocalSaveFailed": "修改尚未保存",
+  "statusLocalSaveFailedDetail": "浏览器本地存储写入失败，修改仅在内存中。请立即下载本地副本以免丢失。",
+  "statusAccessRevoked": "已失去编辑权限",
+  "statusAccessRevokedDetail": "你已不再拥有此文件的编辑权限，同步已停止。如需保留修改请保存本地副本。",
+  "leaveUnsyncedTitle": "仍有未同步的修改",
+  "leaveUnsyncedDetail": "当前设计稿仍有修改尚未同步到云端，离开前建议等待同步或保存本地副本。",
+  "leaveStay": "留在当前页",
+  "leaveAnyway": "仍然返回工作台"
 }

@@ -48,7 +48,7 @@ function plan(value: PortalPlanServices) {
 describe('portalPlan', () => {
   test('shows the storage used against the limit, and the monthly credits', () => {
     expect(portalPlan(entitlements)).toEqual({
-      storage: { usedBytes: 212 * MB, totalBytes: 10_240 * MB },
+      storage: { reservedBytes: 0, usedBytes: 212 * MB, totalBytes: 10_240 * MB },
       services: true,
       monthlyCredits: 3000
     })

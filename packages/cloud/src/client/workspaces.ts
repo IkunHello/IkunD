@@ -78,8 +78,17 @@ export function createWorkspaceRequests(
     async removeWorkspaceMember(workspaceId: string, userId: string): Promise<void> {
       await contract.removeMember({ params: { workspaceId, userId } })
     },
+    async storageWorkspaces() {
+      return (await contract.storageWorkspaces()).workspaces
+    },
     async getWorkspaceEntitlements(workspaceId: string): Promise<WorkspaceEntitlements> {
       return (await contract.entitlements({ params: { workspaceId } })).entitlements
+    },
+    storageFiles(workspaceId: string, body: Parameters<typeof documents.storageFiles>[0]['body']) {
+      return documents.storageFiles({ params: { workspaceId }, body })
+    },
+    storageClean(workspaceId: string, body: Parameters<typeof documents.storageClean>[0]['body']) {
+      return documents.storageClean({ params: { workspaceId }, body })
     },
     async getUsage(workspaceId: string): Promise<WorkspaceUsage> {
       return (await documents.usage({ params: { workspaceId } })).usage

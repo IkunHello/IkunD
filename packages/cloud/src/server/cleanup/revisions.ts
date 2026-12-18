@@ -18,6 +18,34 @@ export const REVISION_COMPACTION_GRACE_MS = 24 * 60 * 60_000
  */
 export const OBJECT_SWEEP_GRACE_MS = 15 * 60_000
 
+/** Saves that may go: old, unversioned, not current, in a document that is not deleted. */
+export function compactable(
+  source: Kysely<CloudDatabase> | Transaction<CloudDatabase>,
+  before: Date
+) {
+  return source
+    .selectFrom('documentRevision')
+    .innerJoin('document', 'document.id', 'documentRevision.documentId')
+    .where('documentRevision.createdAt', '<', before)
+    .where('document.deletedAt', 'is', null)
+    .where((expression) =>
+      expression.or([
+        expression('document.currentRevisionId', 'is', null),
+        expression('document.currentRevisionId', '!=', expression.ref('documentRevision.id'))
+      ])
+    )
+    .where((expression) =>
+      expression.not(
+        expression.exists(
+          expression
+            .selectFrom('documentVersion')
+            .select('documentVersion.id')
+            .whereRef('documentVersion.revisionId', '=', 'documentRevision.id')
+        )
+      )
+    )
+}
+
 export type RevisionCompactionOptions = {
   batchSize: number
   /** How long a save stays before it can be compacted, so recent work is never lost to it. */
@@ -91,31 +119,6 @@ export function createRevisionCompactionService(
       pruned += Number(deleted.numDeletedRows)
     }
     return pruned
-  }
-
-  /** Saves that may go: old, unversioned, not current, in a document that is not deleted. */
-  function compactable(source: Kysely<CloudDatabase> | Transaction<CloudDatabase>, before: Date) {
-    return source
-      .selectFrom('documentRevision')
-      .innerJoin('document', 'document.id', 'documentRevision.documentId')
-      .where('documentRevision.createdAt', '<', before)
-      .where('document.deletedAt', 'is', null)
-      .where((expression) =>
-        expression.or([
-          expression('document.currentRevisionId', 'is', null),
-          expression('document.currentRevisionId', '!=', expression.ref('documentRevision.id'))
-        ])
-      )
-      .where((expression) =>
-        expression.not(
-          expression.exists(
-            expression
-              .selectFrom('documentVersion')
-              .select('documentVersion.id')
-              .whereRef('documentVersion.revisionId', '=', 'documentRevision.id')
-          )
-        )
-      )
   }
 
   /** A file no revision refers to: freed by compaction, waiting for the object store. */

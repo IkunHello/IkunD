@@ -64,6 +64,55 @@ export const documentsContract = {
     .meta(at('GET', '/workspaces/{workspaceId}/documents'))
     .input(v.object({ params: workspaceParamsSchema }))
     .output(v.object({ documents: v.array(documentSummarySchema) })),
+  storageFiles: route
+    .meta(at('POST', '/workspaces/{workspaceId}/storage/files'))
+    .input(
+      v.object({
+        params: workspaceParamsSchema,
+        body: v.object({
+          trash: v.boolean(),
+          resource: v.optional(v.picklist(['revision', 'image'])),
+          sort: v.picklist(['size', 'updated']),
+          cursor: v.optional(v.pipe(v.string(), v.maxLength(100))),
+          search: v.optional(v.pipe(v.string(), v.maxLength(255))),
+          preview: v.optional(
+            v.pipe(v.array(v.pipe(v.string(), v.uuid())), v.minLength(1), v.maxLength(30))
+          )
+        })
+      })
+    )
+    .output(
+      v.object({
+        imageBytes: v.number(),
+        canManageResources: v.optional(v.boolean()),
+        next: v.nullable(v.string()),
+        items: v.array(
+          v.object({
+            id: v.string(),
+            name: v.string(),
+            updated: v.string(),
+            bytes: v.number(),
+            currentBytes: v.optional(v.number()),
+            releasable: v.number(),
+            canClean: v.boolean(),
+            token: v.string()
+          })
+        )
+      })
+    ),
+  storageClean: route
+    .meta(at('POST', '/workspaces/{workspaceId}/storage/clean', { successStatus: 204 }))
+    .input(
+      v.object({
+        params: workspaceParamsSchema,
+        body: v.object({
+          id: v.pipe(v.string(), v.uuid()),
+          trash: v.boolean(),
+          resource: v.optional(v.picklist(['revision', 'image'])),
+          token: v.pipe(v.string(), v.length(64))
+        })
+      })
+    ),
   usage: route
     .meta(at('GET', '/workspaces/{workspaceId}/usage'))
     .input(v.object({ params: workspaceParamsSchema }))

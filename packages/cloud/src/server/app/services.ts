@@ -141,8 +141,10 @@ export function createAppServices(services: CloudServices) {
       : createConfiguredCloudPolicy(config, database))
   const documents = createDocumentService(database, objects, {
     policy,
+    deploymentMode: config.deployment,
     technicalMaximumUploadBytes: config.technicalLimits.maximumUploadBytes,
     onVersionsChanged: services.onDocumentVersionsChanged,
+    onDocumentAccessChanged: services.onDocumentAccessChanged,
     trash: {
       retentionMs: config.documentRetentionMs,
       purgeGraceMs: config.documentPurgeGraceMs,
@@ -168,7 +170,8 @@ export function createAppServices(services: CloudServices) {
     database,
     policy,
     config.technicalLimits.maximumUploadBytes,
-    config.technicalLimits.maximumConnectionsPerRoom
+    config.technicalLimits.maximumConnectionsPerRoom,
+    config.deployment
   )
   const sharing = createDocumentSharingService(database, {
     onAccessChanged: services.onDocumentAccessChanged,

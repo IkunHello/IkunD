@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import { resolveEditorProfile } from '@open-pencil/core'
 import { useViewportKind } from '@open-pencil/vue/editor/viewport-kind'
 import { useMessages } from '@open-pencil/vue/i18n'
 
 import { toggleChatPanel } from '@/app/ai/chat/panel'
+import { isCloudBinding } from '@/app/cloud/integration'
+import { openWorkbench } from '@/app/cloud-portal/editor-navigation'
 import { useEditorStore } from '@/app/editor/active-store'
 import { openSettingsDialog } from '@/app/settings/dialog'
 import { resolvedAppTheme } from '@/app/shell/theme'
+import { getLocalCanvasStore } from '@/app/storage/local-store'
+import { pendingSyncCount } from '@/app/storage/sync'
+import { hasLocalPersistenceFailed } from '@/app/storage/sync/local-failure'
 import BrandMark from '@/components/brand/BrandMark.vue'
+import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
+import AppDialog from '@/components/ui/dialog/AppDialog.vue'
 
 defineProps<{ panel: 'file' | 'assets' | 'ai' | 'lint' }>()
 const emit = defineEmits<{ select: [panel: 'file' | 'assets' | 'ai' | 'lint'] }>()
+const cloudSite = __OPENPENCIL_CLOUD_SITE__
 const store = useEditorStore()
 const { isMobile } = useViewportKind()
 const menu = useMessages('menu')
@@ -21,7 +29,42 @@ const panels = useMessages('panels')
 const settings = useMessages('settings')
 const variables = useMessages('variables/panel')
 const checks = useMessages('design-check')
+const cloudEditor = useMessages('cloud/editor')
 const lints = computed(() => resolveEditorProfile(store.state).lint)
+const leaveConfirmOpen = ref(false)
+const exportingLocalCopy = ref(false)
+
+async function hasUnsyncedBeforeWorkbench(): Promise<boolean> {
+  if (store.hasUnsavedChanges() || hasLocalPersistenceFailed(store)) return true
+  const binding = store.getStorageBinding()
+  if (isCloudBinding(binding) && binding) {
+    const meta = await getLocalCanvasStore().getMeta(binding.documentId).catch(() => null)
+    if (meta && meta.syncStatus !== 'synced') return true
+  }
+  return pendingSyncCount.value > 0
+}
+
+async function requestOpenWorkbench() {
+  if (await hasUnsyncedBeforeWorkbench()) {
+    leaveConfirmOpen.value = true
+    return
+  }
+  openWorkbench()
+}
+
+async function exportLocalCopyBeforeLeaving() {
+  exportingLocalCopy.value = true
+  try {
+    await store.saveFigFileAs()
+  } finally {
+    exportingLocalCopy.value = false
+  }
+}
+
+function confirmOpenWorkbench() {
+  leaveConfirmOpen.value = false
+  openWorkbench()
+}
 function select(panel: 'file' | 'assets' | 'ai' | 'lint') {
   if (panel === 'ai' && isMobile.value) {
     toggleChatPanel(store, true)
@@ -36,7 +79,18 @@ function select(panel: 'file' | 'assets' | 'ai' | 'lint') {
     :aria-label="panels.layers"
     class="flex w-14 shrink-0 flex-col items-center gap-3 border-e border-border bg-panel py-3"
   >
-    <BrandMark variant="app-icon" :appearance="resolvedAppTheme" class="mb-2 size-6" />
+    <button
+      v-if="cloudSite"
+      type="button"
+      data-test-id="editor-workbench"
+      class="grid size-11 shrink-0 -my-2 place-items-center rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+      aria-label="返回工作台"
+      title="返回工作台"
+      @click="requestOpenWorkbench()"
+    >
+      <BrandMark variant="app-icon" :appearance="resolvedAppTheme" class="size-6" decorative />
+    </button>
+    <BrandMark v-else variant="app-icon" :appearance="resolvedAppTheme" class="mb-2 size-6" />
     <button
       type="button"
       :aria-label="menu.file"
@@ -101,5 +155,31 @@ function select(panel: 'file' | 'assets' | 'ai' | 'lint') {
       @click="openSettingsDialog()"
       ><icon-lucide-settings class="size-4"
     /></IconButton>
+    <AppDialog
+      v-if="cloudSite"
+      v-model:open="leaveConfirmOpen"
+      size="sm"
+      :heading="cloudEditor.leaveUnsyncedTitle"
+      :description="cloudEditor.leaveUnsyncedDetail"
+    >
+      <template #footer>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <AppButton size="sm" variant="ghost" @click="leaveConfirmOpen = false">
+            {{ cloudEditor.leaveStay }}
+          </AppButton>
+          <AppButton
+            size="sm"
+            variant="outline"
+            :disabled="exportingLocalCopy"
+            @click="exportLocalCopyBeforeLeaving()"
+          >
+            {{ cloudEditor.statusSaveLocalCopy }}
+          </AppButton>
+          <AppButton size="sm" color="primary" variant="solid" @click="confirmOpenWorkbench()">
+            {{ cloudEditor.leaveAnyway }}
+          </AppButton>
+        </div>
+      </template>
+    </AppDialog>
   </nav>
 </template>

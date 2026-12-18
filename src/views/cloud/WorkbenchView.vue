@@ -25,6 +25,7 @@ import WorkbenchPagePreview from '@/components/cloud-portal/workbench/WorkbenchP
 import WorkbenchProjectCard from '@/components/cloud-portal/workbench/WorkbenchProjectCard.vue'
 import WorkbenchSidebar from '@/components/cloud-portal/workbench/WorkbenchSidebar.vue'
 import WorkbenchTrash from '@/components/cloud-portal/workbench/WorkbenchTrash.vue'
+import CloudSpaceManager from '@/components/home/cloud/CloudSpaceManager.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppDialogCancel from '@/components/ui/dialog/AppDialogCancel.vue'
@@ -153,6 +154,13 @@ const kindName = (value: DocumentKind) => kinds().find((item) => item.value === 
           w.selected?.personal ? t.personal : w.selected?.name
         }}</span>
         <div class="flex items-center gap-2">
+          <CloudSpaceManager
+            v-if="w.selected"
+            :key="w.selected.id"
+            :api="model.api"
+            :workspace="w.selected"
+            @changed="refresh"
+          />
           <IconButton :label="t.refresh" @click="refresh"
             ><icon-lucide-refresh-cw class="size-4"
           /></IconButton>

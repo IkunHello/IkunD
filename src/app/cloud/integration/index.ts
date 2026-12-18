@@ -1,7 +1,10 @@
 import { useLibraryService } from '@/app/libraries/service'
+import { registerStorageAccountResolver } from '@/app/storage/sync/persist'
 
 import { watchCloudComments } from '../comments/sync'
 import { watchCloudDocumentNotices } from '../documents/notifications'
+import { watchStorageQuotaBroadcasts } from '../documents/quota-broadcast'
+import { cloudAccountIdForLocation } from '../documents/status'
 /**
  * Everything the rest of the app uses from Cloud. A build with `VITE_OPENPENCIL_CLOUD=off`
  * resolves this module to `./off`, which offers the same names and does nothing, so Cloud's code
@@ -29,7 +32,13 @@ export {
 export { fetchOfficialTour } from '../community/tour'
 export { cloudDocumentAddress } from '../documents/link'
 export { useCloudInspection } from '../documents/inspection'
-export { isCloudBinding } from '../documents/status'
+export {
+  cloudAccountIdForLocation,
+  hasAnyLocalPersistenceFailure,
+  hasLocalPersistenceFailed,
+  isCloudBinding,
+  markLocalPersistenceFailed
+} from '../documents/status'
 export { followWorkspaceLibraries, workspaceLibraryCatalog } from '../libraries'
 export { saveDocument } from '../drafts/save'
 export { openCloudShare } from '../sharing/dialog'
@@ -60,18 +69,22 @@ export function startCloud(options: {
   saveTo: SaveToCloud
   handleAutomationRequest: HandleAutomationRequest
 }): () => void {
+  registerStorageAccountResolver(cloudAccountIdForLocation)
   const stopRooms = watchCloudRooms()
   const stopComments = watchCloudComments()
   const stopAccountSwitches = watchCloudAccountSwitches()
   const stopNotices = watchCloudDocumentNotices()
+  const stopQuotaBroadcasts = watchStorageQuotaBroadcasts()
   const libraries = useLibraryService()
   libraries.followWorkspacesWith(followWorkspaceLibraries)
   libraries.useCommunityCatalog(communityLibraryCatalog())
   void startCloudSessions(options)
   return () => {
+    registerStorageAccountResolver(null)
     stopRooms()
     stopComments()
     stopAccountSwitches()
     stopNotices()
+    stopQuotaBroadcasts()
   }
 }

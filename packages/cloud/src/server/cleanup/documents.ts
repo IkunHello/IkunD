@@ -220,17 +220,34 @@ export async function documentObjects(
   database: Kysely<CloudDatabase> | Transaction<CloudDatabase>,
   documentId: string
 ): Promise<StoredRevisionObject[]> {
+  const objects = await documentObjectsForPage(database, [documentId])
+  return objects.map(({ id, objectKey, byteSize }) => ({ id, objectKey, byteSize }))
+}
+
+/** Use the same exclusive-reference rule for previews and the actual purge. */
+export async function documentObjectsForPage(database: Kysely<CloudDatabase>, ids: string[]) {
+  if (!ids.length) return []
   const rows = await database
     .selectFrom('documentVersion')
     .innerJoin('storageObject', 'storageObject.id', 'documentVersion.libraryObjectId')
-    .select(['storageObject.id', 'storageObject.objectKey', 'storageObject.byteSize'])
-    .where('documentVersion.documentId', '=', documentId)
+    .select([
+      'documentVersion.documentId',
+      'storageObject.id',
+      'storageObject.objectKey',
+      'storageObject.byteSize'
+    ])
+    .where('documentVersion.documentId', 'in', ids)
     .union((union) =>
       union
         .selectFrom('documentRevision')
         .innerJoin('storageObject', 'storageObject.id', 'documentRevision.storageObjectId')
-        .select(['storageObject.id', 'storageObject.objectKey', 'storageObject.byteSize'])
-        .where('documentRevision.documentId', '=', documentId)
+        .select([
+          'documentRevision.documentId',
+          'storageObject.id',
+          'storageObject.objectKey',
+          'storageObject.byteSize'
+        ])
+        .where('documentRevision.documentId', 'in', ids)
         .where((expression) =>
           expression.not(
             expression.exists(
@@ -238,7 +255,7 @@ export async function documentObjects(
                 .selectFrom('documentRevision as otherRevision')
                 .select('otherRevision.id')
                 .whereRef('otherRevision.storageObjectId', '=', 'storageObject.id')
-                .where('otherRevision.documentId', '!=', documentId)
+                .whereRef('otherRevision.documentId', '!=', 'documentRevision.documentId')
             )
           )
         )

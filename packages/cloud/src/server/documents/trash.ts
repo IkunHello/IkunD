@@ -4,13 +4,23 @@ import { createDocumentCleanupService } from '#cloud/server/cleanup'
 import type { CloudDatabase } from '#cloud/server/db'
 import type { CloudErrorReporter } from '#cloud/server/errors'
 import type { ObjectStore } from '#cloud/server/objects'
+import type { CloudPolicy } from '#cloud/server/policy/policy'
+import { storageLimitReached } from '#cloud/server/policy/storage'
+import { notifyIfStorageLimitChanged } from '#cloud/server/quota/broadcast'
 import { compact, uniq } from 'es-toolkit'
 import type { Kysely, Transaction } from 'kysely'
 import * as v from 'valibot'
 
 import { trashedDocumentAllows } from './access'
-import { DocumentForbiddenError, DocumentNotFoundError, DocumentPurgeFailedError } from './errors'
+import {
+  DocumentConflictError,
+  DocumentForbiddenError,
+  DocumentNotFoundError,
+  DocumentPurgeFailedError
+} from './errors'
 import { markPurged } from './purge'
+import { storageFiles } from './storage-files'
+import { cleanResource, type Resource } from './storage-resources'
 
 const uuidSchema = v.pipe(v.string(), v.uuid())
 
@@ -33,6 +43,10 @@ export type DocumentTrashOptions = {
   leaseDurationMs: number
   /** Where destroying a document deleted forever with no grace reports a failure. */
   reportError?: CloudErrorReporter
+  policy?: CloudPolicy
+  deploymentMode?: 'official' | 'self-hosted'
+  /** Called for each document whose room should refresh after storage frees below the limit. */
+  onDocumentAccessChanged?: (documentId: string) => void
 }
 
 /** A deployment's defaults: 30 days in Trash, 7 days' grace, and a five-minute cleanup lease. */
@@ -80,7 +94,78 @@ export function createDocumentTrash(
     return new Date(now.getTime() - options.retentionMs)
   }
 
+  async function destroyAfterPurge(documentId: string, now: Date) {
+    if (options.purgeGraceMs > 0) return
+    try {
+      await cleanup.destroyPurgedDocument(documentId, {
+        leaseDurationMs: options.leaseDurationMs,
+        now
+      })
+    } catch (error) {
+      throw new DocumentPurgeFailedError('Document cleanup failed', { cause: error })
+    }
+  }
+
   return {
+    storageFiles(userId: string, workspaceId: string, input: Parameters<typeof storageFiles>[3]) {
+      return storageFiles(database, userId, workspaceId, input, retainedSince(new Date()))
+    },
+    async storageClean(
+      userId: string,
+      workspaceId: string,
+      input: { id: string; trash: boolean; token: string; resource?: Resource }
+    ) {
+      const broadcast = options.onDocumentAccessChanged
+      const wasFull = broadcast
+        ? await storageLimitReached(
+            database,
+            options.policy,
+            { workspaceId },
+            options.deploymentMode ?? 'self-hosted'
+          )
+        : false
+      if (input.resource) {
+        const result = await cleanResource(database, userId, workspaceId, {
+          ...input,
+          resource: input.resource
+        })
+        await notifyIfStorageLimitChanged(database, options, workspaceId, wasFull)
+        return result
+      }
+      await database.transaction().execute(async (tx) => {
+        const locked = await tx
+          .selectFrom('document')
+          .select('id')
+          .where('id', '=', input.id)
+          .where('workspaceId', '=', workspaceId)
+          .forUpdate()
+          .executeTakeFirst()
+        if (!locked) throw new DocumentNotFoundError()
+        const now = new Date()
+        if (input.trash) await lockInTrash(tx, userId, input.id, now)
+        const preview = await storageFiles(
+          tx,
+          userId,
+          workspaceId,
+          { trash: input.trash, sort: 'size', preview: [input.id] },
+          retainedSince(now)
+        )
+        const current = preview.items[0]
+        if (!current?.canClean) throw new DocumentForbiddenError()
+        if (!current.token || current.token !== input.token) throw new DocumentConflictError()
+        if (input.trash) await markPurged(tx, [input.id], userId, now)
+        else
+          await tx
+            .updateTable('document')
+            .set({ deletedAt: now, deletedBy: userId })
+            .where('id', '=', input.id)
+            .execute()
+      })
+      if (input.trash) {
+        await destroyAfterPurge(input.id, new Date())
+        await notifyIfStorageLimitChanged(database, options, workspaceId, wasFull)
+      }
+    },
     async list(userId: string, now = new Date()): Promise<TrashedDocument[]> {
       const rows = await database
         .selectFrom('document')
@@ -151,6 +236,21 @@ export function createDocumentTrash(
      * and cleanup destroys it once the deployment's grace passes, or at once without one.
      */
     async purge(userId: string, documentId: string, now = new Date()): Promise<void> {
+      const workspaceRow = options.onDocumentAccessChanged
+        ? await database
+            .selectFrom('document')
+            .select('workspaceId')
+            .where('id', '=', documentId)
+            .executeTakeFirst()
+        : null
+      const wasFull = workspaceRow
+        ? await storageLimitReached(
+            database,
+            options.policy,
+            { workspaceId: workspaceRow.workspaceId },
+            options.deploymentMode ?? 'self-hosted'
+          )
+        : false
       await database.transaction().execute(async (transaction) => {
         await lockInTrash(transaction, userId, documentId, now)
         if (!(await trashedDocumentAllows(transaction, userId, documentId, 'purge'))) {
@@ -158,17 +258,9 @@ export function createDocumentTrash(
         }
         await markPurged(transaction, [documentId], userId, now)
       })
-      if (options.purgeGraceMs > 0) return
-      try {
-        // A save still in flight holds it for the next cleanup pass; it is out of Trash already.
-        await cleanup.destroyPurgedDocument(documentId, {
-          leaseDurationMs: options.leaseDurationMs,
-          now
-        })
-      } catch (error) {
-        throw new DocumentPurgeFailedError(`Document ${documentId} could not be destroyed`, {
-          cause: error
-        })
+      await destroyAfterPurge(documentId, now)
+      if (workspaceRow) {
+        await notifyIfStorageLimitChanged(database, options, workspaceRow.workspaceId, wasFull)
       }
     }
   }

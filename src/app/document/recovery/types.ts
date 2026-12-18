@@ -1,3 +1,12 @@
+/** Optional account/document ownership scope so signing out isolates Cloud recovery copies. */
+export interface RecoverySnapshotScope {
+  accountId?: string | null
+  serverId?: string | null
+  workspaceId?: string | null
+  documentId?: string | null
+  baseRevision?: string | null
+}
+
 export interface RecoverySnapshotMeta {
   id: string
   /** The app session that wrote the copy; a copy no running session holds is left to recover. */
@@ -6,6 +15,7 @@ export interface RecoverySnapshotMeta {
   updatedAt: string
   byteLength: number
   formatVersion: 1
+  scope?: RecoverySnapshotScope | null
 }
 
 export interface RecoverySnapshot extends RecoverySnapshotMeta {
@@ -19,6 +29,7 @@ export interface RecoverySnapshotInput {
   figBytes: Uint8Array
   /** The PNG its Home card shows; a write without one leaves the copy without a cover. */
   cover?: Uint8Array | null
+  scope?: RecoverySnapshotScope | null
 }
 
 export interface RecoveryStore {

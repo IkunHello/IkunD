@@ -13,7 +13,8 @@ import { staticEntitlementValues } from './static'
  * defaults an account without stored entitlements takes.
  */
 export function createConfiguredCloudPolicy(
-  config: Pick<CloudServerConfig, 'staticEntitlements' | 'defaultEntitlements'>,
+  config: Pick<CloudServerConfig, 'staticEntitlements' | 'defaultEntitlements'> &
+    Partial<Pick<CloudServerConfig, 'deployment'>>,
   database: Kysely<CloudDatabase>
 ) {
   return createDefaultCloudPolicy(
@@ -22,7 +23,8 @@ export function createConfiguredCloudPolicy(
         ? new StaticEntitlementSource(staticEntitlementValues(config.staticEntitlements))
         : new DatabaseEntitlementSource(
             database,
-            config.defaultEntitlements ? staticEntitlementValues(config.defaultEntitlements) : {}
+            config.defaultEntitlements ? staticEntitlementValues(config.defaultEntitlements) : {},
+            config.deployment === 'official'
           )
     )
   )

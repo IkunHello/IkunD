@@ -41,7 +41,7 @@ function services() {
       cleanupExpiredUploads: async () => 0,
       list: async () => [],
       listShared: async () => [],
-      trash: { list: async () => [], restore: notUsed, purge: notUsed },
+      trash: { storageFiles: notUsed, storageClean: notUsed, list: async () => [], restore: notUsed, purge: notUsed },
       usage: async () => ({ bytesUsed: 0, objectCount: 0, documentCount: 0 }),
       access: async () => ({
         permission: 'edit' as const,
