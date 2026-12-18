@@ -15,7 +15,8 @@
 | D05 | policy/service.ts 返回成员工作区用量和池满状态。src/components/home/cloud/CloudWorkspaceView.vue 及 cloud-portal/account/PortalPlan.vue 共用 CloudStorageStatus | 已有用量页加可用量、预留、80% 和 90% 提示。已接文件明细和清理预览，见下方 D05 更新 |
 | D06 | src/app/integrations/storage/cloud/adapter.ts、src/app/storage/sync/engine.ts、src/components/cloud/status/CloudDocumentStatus.vue、src/components/editor/EditorNavigationRail.vue、src/app/cloud/rooms/live.ts、packages/cloud/src/server/quota/broadcast.ts | 已完成超额保存停靠与缺口提示、本地持久化失败告警、跨账号恢复隔离、返回工作台未同步拦截、断网重连冲突保护、失权停同步及跨会话容量状态广播，见下方 D06 更新 |
 | D07 | quota/notices.ts、quota/migration.ts、quota/grace.ts、contract/entitlements.ts | 已完成 5% 迟滞提醒去重、90 天存量迁移预演/分批入组/按批回滚（保留新增付费周期）及 30 天到期宽限与 10 MB 累计编辑缓冲，见下方 D07 更新 |
-| D08～10 | 仅定义档位与年价。未修改商户、运营后台或发布入口 | 未开售。待沙箱、订单、售后和两种部署验收 |
+| D08 | contract/billing.ts、server/billing/{capacity-catalog,capacity-orders}.ts、src/components/cloud-portal/account/PortalPlan.vue | 已完成年度容量商品目录、北京时间周年与按秒折算报价、沙箱/无商户浏览保护、幂等支付回调与查单补发、退款失败/成功与宽限保护、发票申请及旧商品拦截，见下方 D08 更新 |
+| D09～10 | 未修改运营后台与发布入口 | 待接入运营只读/售后/风控视图及官网发布 |
 
 ## 隔离复现和回滚
 
@@ -89,3 +90,21 @@
   - 新增后端集成测试 `packages/cloud/tests/integration/server/quota/d07-lifecycle.test.ts`（完整覆盖 **T07** 阈值与 5% 迟滞去重、**T09** 5 GB 到期 700 MB 宽限期 +6 MB 成功 / +5 MB 拒绝 / 第 30 天转只读 / 清至 490 MB 恢复、**T13** 10 GB 承诺保护与 90 天试用过渡 / 幂等重跑 / 回滚保留新购 S5 周期）。
   - 云端 `typecheck` 通过；`quota` / `policy` / `documents` 共 18 个测试文件 **82 项全部通过**（0 失败）。
   - **下一步**：免费试点批（D05～D07）核心代码与隔离验收已收口，下一批任务编号：**D08（交易与年度容量商品）** 或按需先将 D07 推送到 GitHub。
+
+## D08 年度容量交易与沙箱引擎交付记录
+
+- **契约与目录**：`packages/cloud/src/contract/billing.ts` 与 `index.ts` 保留全部旧版契约读取，新增年度容量商品（`FREE` / `S5` / `S20` / `S50`）、报价、订单、退款、开票契约。`packages/cloud/src/server/billing/capacity-catalog.ts` 实现：
+  - 商品版本与年价（500 MB ¥0、5 GB ¥39、20 GB ¥119、50 GB ¥299 仅邀请可见并由服务端二次校验）。
+  - `addBeijingAnniversaryYear` 按北京时间（UTC+8）计算周年，闰年 2 月 29 日次年非闰年取 2 月 28 日同时刻；提前续期顺延原到期点不损失天数。
+  - `quoteCapacityChange` 冻结 15 分钟报价与权益版本号：中途升级保留原到期日、单次舍入精确到分（S5→S20 剩一半为 4000 分），多周期叠加返回 `manual_quote_required` 转人工；降档仅记录下周期意向（0 分）不生成付费周期。
+  - `assertNotLegacyOfficialProduct` 在官方云拒绝旧席位/积分包购买并返回升级提示；`recommendCapacitySku` 按已用+预留推荐最低可容纳档位。
+- **幂等结算、回调、查单与售后**：`packages/cloud/src/server/billing/capacity-orders.ts` 实现 `createCapacityBillingService`：
+  - 无真实商户配置（`merchantConfigured = false`）或关闭新单开关（`isCheckoutEnabled = false`）时禁止创建新订单（仅允许浏览，绝不模拟发放正式权益），但在途订单仍可正常查单、接收回调和发放已付权益（T18）。
+  - 校验报价过期、金额篡改与权益版本漂移；支付回调按签名、金额与 `eventId` 幂等去重，5 次重复成功仅发放一次周期，迟到失败消息不得覆盖已付订单，漏单通过服务端 `queryAndReconcileOrder` 补发（T11）；仅付款人本人可查单、申退、申票（T14）。
+  - 退款申请初始为 `requested`（不直接显示退款成功）；退款失败保持原权益有效，退款成功仅撤销一次对应周期，超额自动进入 30 天宽限保护且不删稿（T12）；发票申请初始为 `requested`。
+- **前端账号页**：`src/components/cloud-portal/account/PortalPlan.vue` 展示公开年度容量档位与最低推荐档，未配置计费时保持只读浏览。
+- **变更边界与安全开关**：无数据库 DDL 变更，未接入真实生产商户密钥，未开启正式收款。
+- **验收结果**：
+  - 新增后端集成测试 `packages/cloud/tests/integration/server/billing/d08-capacity-commerce.test.ts`（覆盖 **T10**、**T11**、**T12**、**T14 订单隔离**、**T15**、**T17**、**T18**）。
+  - 云端 `typecheck`（3 个 tsconfig）通过；`billing` / `quota` / `policy` 共 10 个测试文件 **34 项全部通过**；前端 `tests/app/cloud-portal/plan.test.ts` **9 项通过**。
+  - **待真实环境接入项**：真实支付渠道商户配置与持久化订单/退款/开票表迁移（待支付渠道与合同条款确认后启用）。下一批任务编号：**D09（运营后台与审计）**。

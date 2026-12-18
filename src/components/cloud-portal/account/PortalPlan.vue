@@ -47,6 +47,24 @@ const credits = computed(() => {
   if (plan.monthlyCredits === null) return planMessages.value.planUnlimitedCredits
   return planMessages.value.planCredits({ credits: formatNumber(plan.monthlyCredits) })
 })
+const GB = 1024 ** 3
+const MB = 1024 ** 2
+const publicTiers = [
+  { sku: 'FREE', limitBytes: 500 * MB, label: '500 MB', price: '¥0' },
+  { sku: 'S5', limitBytes: 5 * GB, label: '5 GB', price: '¥39 / 年' },
+  { sku: 'S20', limitBytes: 20 * GB, label: '20 GB', price: '¥119 / 年' }
+] as const
+const usedPlusReserved = computed(
+  () => (plan?.storage.usedBytes ?? 0) + (plan?.storage.reservedBytes ?? 0)
+)
+const recommendedSku = computed(() => {
+  if (!plan) return null
+  return (
+    publicTiers.find(
+      (tier) => tier.sku !== 'FREE' && tier.limitBytes >= usedPlusReserved.value
+    )?.sku ?? null
+  )
+})
 </script>
 
 <template>
@@ -70,6 +88,24 @@ const credits = computed(() => {
           />
         </SettingsRow>
         <SettingsRow :label="planMessages.planMonthlyCredits" :description="credits" />
+      </SettingsGroup>
+    </SettingsSection>
+
+    <SettingsSection v-if="plan">
+      <SettingsGroup>
+        <SettingsRow
+          v-for="tier in publicTiers"
+          :key="tier.sku"
+          :label="tier.label"
+          :description="tier.price"
+        >
+          <span
+            v-if="recommendedSku === tier.sku"
+            class="rounded-full bg-accent/10 px-2 py-0.5 text-2xs font-medium text-accent"
+          >
+            {{ tier.sku }}
+          </span>
+        </SettingsRow>
       </SettingsGroup>
     </SettingsSection>
 

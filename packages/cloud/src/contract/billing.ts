@@ -218,3 +218,120 @@ export const billingErrorSchema = v.object({
   error: v.object({ code: billingErrorCodeSchema, message: v.optional(v.string()) })
 })
 export type BillingError = v.InferOutput<typeof billingErrorSchema>
+
+// Annual capacity commerce contract (official cloud D08). Legacy schemas above remain readable.
+export const capacitySkuSchema = v.picklist(['FREE', 'S5', 'S20', 'S50'])
+export type CapacitySku = v.InferOutput<typeof capacitySkuSchema>
+
+export const paidCapacitySkuSchema = v.picklist(['S5', 'S20', 'S50'])
+export type PaidCapacitySku = v.InferOutput<typeof paidCapacitySkuSchema>
+
+export const capacitySaleStateSchema = v.picklist(['public', 'invite-only', 'disabled'])
+export type CapacitySaleState = v.InferOutput<typeof capacitySaleStateSchema>
+
+export const capacityProductSchema = v.object({
+  sku: capacitySkuSchema,
+  version: v.pipe(v.string(), v.minLength(1)),
+  limitBytes: bytesSchema,
+  annualFen: centsSchema,
+  currency: v.literal('CNY'),
+  saleState: capacitySaleStateSchema,
+  effectiveAt: v.pipe(v.string(), v.isoTimestamp())
+})
+export type CapacityProduct = v.InferOutput<typeof capacityProductSchema>
+
+export const capacityQuoteActionSchema = v.picklist([
+  'purchase',
+  'renew',
+  'upgrade',
+  'schedule-downgrade'
+])
+export type CapacityQuoteAction = v.InferOutput<typeof capacityQuoteActionSchema>
+
+export const capacityQuoteSchema = v.object({
+  quoteId: v.pipe(v.string(), v.minLength(1)),
+  payerId: v.pipe(v.string(), v.minLength(1)),
+  sku: paidCapacitySkuSchema,
+  skuVersion: v.pipe(v.string(), v.minLength(1)),
+  action: capacityQuoteActionSchema,
+  currentSku: capacitySkuSchema,
+  currentEndAt: v.nullable(v.pipe(v.string(), v.isoTimestamp())),
+  startAt: v.pipe(v.string(), v.isoTimestamp()),
+  endAt: v.pipe(v.string(), v.isoTimestamp()),
+  amountFen: centsSchema,
+  currency: v.literal('CNY'),
+  entitlementRevision: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  expiresAt: v.pipe(v.string(), v.isoTimestamp()),
+  excessAtNextPeriodBytes: bytesSchema
+})
+export type CapacityQuote = v.InferOutput<typeof capacityQuoteSchema>
+
+export const capacityPaymentStateSchema = v.picklist(['pending', 'processing', 'paid', 'closed'])
+export type CapacityPaymentState = v.InferOutput<typeof capacityPaymentStateSchema>
+
+export const capacityEntitlementStateSchema = v.picklist([
+  'pending',
+  'active',
+  'compensating',
+  'revoked'
+])
+export type CapacityEntitlementState = v.InferOutput<typeof capacityEntitlementStateSchema>
+
+export const capacityOrderSchema = v.object({
+  orderId: v.pipe(v.string(), v.minLength(1)),
+  quoteId: v.pipe(v.string(), v.minLength(1)),
+  payerId: v.pipe(v.string(), v.minLength(1)),
+  sku: paidCapacitySkuSchema,
+  skuVersion: v.pipe(v.string(), v.minLength(1)),
+  action: capacityQuoteActionSchema,
+  amountFen: centsSchema,
+  currency: v.literal('CNY'),
+  paymentState: capacityPaymentStateSchema,
+  entitlementState: capacityEntitlementStateSchema,
+  channelTxnId: v.nullable(v.string()),
+  startAt: v.pipe(v.string(), v.isoTimestamp()),
+  endAt: v.pipe(v.string(), v.isoTimestamp()),
+  createdAt: v.pipe(v.string(), v.isoTimestamp()),
+  paidAt: v.nullable(v.pipe(v.string(), v.isoTimestamp()))
+})
+export type CapacityOrder = v.InferOutput<typeof capacityOrderSchema>
+
+export const capacityRefundStateSchema = v.picklist([
+  'requested',
+  'processing',
+  'failed',
+  'succeeded'
+])
+export type CapacityRefundState = v.InferOutput<typeof capacityRefundStateSchema>
+
+export const capacityRefundSchema = v.object({
+  refundId: v.pipe(v.string(), v.minLength(1)),
+  orderId: v.pipe(v.string(), v.minLength(1)),
+  payerId: v.pipe(v.string(), v.minLength(1)),
+  reason: v.pipe(v.string(), v.minLength(1)),
+  state: capacityRefundStateSchema,
+  channelRefundId: v.nullable(v.string()),
+  createdAt: v.pipe(v.string(), v.isoTimestamp()),
+  completedAt: v.nullable(v.pipe(v.string(), v.isoTimestamp()))
+})
+export type CapacityRefund = v.InferOutput<typeof capacityRefundSchema>
+
+export const capacityInvoiceStateSchema = v.picklist([
+  'requested',
+  'processing',
+  'issued',
+  'rejected'
+])
+export type CapacityInvoiceState = v.InferOutput<typeof capacityInvoiceStateSchema>
+
+export const capacityInvoiceSchema = v.object({
+  invoiceId: v.pipe(v.string(), v.minLength(1)),
+  orderId: v.pipe(v.string(), v.minLength(1)),
+  payerId: v.pipe(v.string(), v.minLength(1)),
+  title: v.pipe(v.string(), v.minLength(1)),
+  taxId: v.nullable(v.string()),
+  email: v.pipe(v.string(), v.email()),
+  state: capacityInvoiceStateSchema,
+  createdAt: v.pipe(v.string(), v.isoTimestamp())
+})
+export type CapacityInvoice = v.InferOutput<typeof capacityInvoiceSchema>
