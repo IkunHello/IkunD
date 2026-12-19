@@ -36,8 +36,8 @@ if (typeof navigator !== 'undefined') {
 
 export type FontProviderSettings = Record<WebFontProviderId, boolean>
 
-/** Online fonts are on until turned off in Settings. */
-export const DEFAULT_ONLINE_FONTS = true
+/** Online fonts are off by default in IkunD local-first desktop builds; system fonts are used unless opted in. */
+export const DEFAULT_ONLINE_FONTS = false
 export const onlineFontsEnabled = useLocalStorage('op-online-fonts-enabled', DEFAULT_ONLINE_FONTS)
 export const fontProviderSettings = useLocalStorage<FontProviderSettings>(
   'op-font-providers',

@@ -6,6 +6,7 @@ import { IS_BROWSER } from '@open-pencil/core/constants'
 
 const homeLocationSchema = v.variant('kind', [
   v.object({ kind: v.literal('recent') }),
+  v.object({ kind: v.literal('recovery') }),
   v.object({ kind: v.literal('storage') }),
   v.object({ kind: v.literal('shared') }),
   /** Documents deleted from the workspaces of the server Home shows, while they can be restored. */

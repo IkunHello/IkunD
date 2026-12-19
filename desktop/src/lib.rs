@@ -17,6 +17,7 @@ mod icons;
 mod launch;
 mod menu;
 mod network;
+mod oss;
 #[cfg(target_os = "linux")]
 mod pinch;
 mod system;
@@ -138,6 +139,8 @@ pub fn run() {
         .manage(launch::PendingCloudLinks::default())
         .manage(host::HostProcesses::default())
         .manage(files::grants::FileGrants::default())
+        .manage(files::recovery::RecoveryLock::default())
+        .manage(oss::OssRuntimeState::default())
         .manage(host::permission::Permissions::default())
         // A reload starts the editor afresh: the programs the old page started go with it.
         .on_page_load(|webview, payload| {
@@ -199,6 +202,21 @@ pub fn run() {
             cancel_http_request,
             files::recent::missing_recent_files,
             files::recent::set_recent_files,
+            files::recovery::recovery_list,
+            files::recovery::recovery_read,
+            files::recovery::recovery_read_cover,
+            files::recovery::recovery_write,
+            files::recovery::recovery_remove,
+            files::recovery::recovery_claim,
+            files::recovery::recovery_clear,
+            oss::oss_save_credentials,
+            oss::oss_test_connection,
+            oss::oss_list_page,
+            oss::oss_list_versions,
+            oss::oss_pull_copy,
+            oss::oss_push_snapshot,
+            oss::oss_cancel_transfer,
+            oss::oss_forget_profile,
             set_native_menu_features,
             set_native_menu_disabled,
             native_menu_checked,

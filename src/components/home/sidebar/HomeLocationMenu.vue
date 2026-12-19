@@ -55,8 +55,10 @@ const emit = defineEmits<{
 const ui = homeLocationMenu()
 const menuUI = menu()
 const t = useMessages('cloud/editor')
+const recoveryMessages = useMessages('recovery')
 const current = computed(() => {
   if (active.kind === 'recent') return t.value.homeRecent
+  if (active.kind === 'recovery') return recoveryMessages.value.sectionTitle
   if (active.kind === 'shared') return t.value.homeSharedWithYou
   if (active.kind === 'trash') return t.value.homeTrash
   if (active.kind === 'storage') return storage?.label ?? t.value.homeStorage
@@ -70,6 +72,7 @@ const isActive = (location: HomeLocation) =>
   <AppDropdownMenuRoot>
     <DropdownMenuTrigger :class="ui.trigger()">
       <icon-lucide-clock v-if="active.kind === 'recent'" :class="ui.icon()" />
+      <icon-lucide-history v-else-if="active.kind === 'recovery'" :class="ui.icon()" />
       <icon-lucide-users v-else-if="active.kind === 'shared'" :class="ui.icon()" />
       <icon-lucide-trash-2 v-else-if="active.kind === 'trash'" :class="ui.icon()" />
       <icon-lucide-database v-else-if="active.kind === 'storage'" :class="ui.icon()" />
@@ -92,6 +95,17 @@ const isActive = (location: HomeLocation) =>
           <span :class="ui.itemLabel()">{{ t.homeRecent }}</span>
           <icon-lucide-check
             v-if="isActive({ kind: 'recent', id: 'recent' })"
+            :class="ui.check()"
+          />
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          :class="menuUI.item({ justify: 'start' })"
+          @select="emit('select', { kind: 'recovery', id: 'recovery' })"
+        >
+          <icon-lucide-history :class="menuUI.icon()" />
+          <span :class="ui.itemLabel()">{{ recoveryMessages.sectionTitle }}</span>
+          <icon-lucide-check
+            v-if="isActive({ kind: 'recovery', id: 'recovery' })"
             :class="ui.check()"
           />
         </DropdownMenuItem>

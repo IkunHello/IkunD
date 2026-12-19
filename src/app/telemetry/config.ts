@@ -1,6 +1,5 @@
 /**
- * Whether this build may send anything. Only official release builds set the flag, so forks,
- * self-built apps, dev servers, and tests send no pings or usage stats.
+ * Whether this build may send telemetry, pings, or crash reports.
+ * Disabled in IkunD V1 desktop builds; diagnostics are exported locally by user action only.
  */
-export const FEEDBACK_ENABLED =
-  import.meta.env.PROD && import.meta.env.VITE_OPENPENCIL_FEEDBACK === 'on'
+export const FEEDBACK_ENABLED = false

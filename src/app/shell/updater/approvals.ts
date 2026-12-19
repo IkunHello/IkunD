@@ -3,6 +3,8 @@ import * as v from 'valibot'
 import { onScopeDispose } from 'vue'
 
 import { confirmAppExit } from '@/app/document/close/exit'
+import { isRecoveryDurable } from '@/app/document/recovery/store'
+import { toast } from '@/app/shell/ui'
 import { isTauri } from '@/app/tauri/env'
 
 import { RESTART_REPLY_EVENT, RESTART_REQUEST_EVENT } from './restart'
@@ -20,6 +22,11 @@ export function useRestartApprovals(): void {
       const parsed = v.safeParse(restartRequestSchema, payload)
       if (!parsed.success) return
       const { id } = parsed.output
+      if (!isRecoveryDurable()) {
+        toast.warning('本地草稿未能持久化到磁盘，已拦截本次更新安装。请先另存当前设计稿后再重试。')
+        void emitTo(UPDATER_WINDOW_LABEL, RESTART_REPLY_EVENT, { id, approved: false })
+        return
+      }
       // Always answer, so the Software Update window never waits on a failed prompt.
       void confirmAppExit()
         .catch((error: unknown) => {

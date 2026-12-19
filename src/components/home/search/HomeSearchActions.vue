@@ -16,8 +16,6 @@ import IconButton from '@/components/ui/button/IconButton.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import Tip from '@/components/ui/overlay/Tip.vue'
 
-import HomeJoinRoom from './HomeJoinRoom.vue'
-
 const { destination = null, creatingDisabled = false } = defineProps<{
   /** The place a new design is created in, when it is not a local file. */
   destination?: string | null
@@ -98,7 +96,6 @@ watch(
       >
         <icon-lucide-folder-open class="size-4" />
       </IconButton>
-      <HomeJoinRoom compact :size="isTouch ? 'lg' : 'md'" />
     </div>
     <AppInput
       v-if="searchOpen || query"
@@ -149,9 +146,6 @@ watch(
       <template #leading><icon-lucide-search class="size-4" /></template>
     </AppInput>
     <div class="grid grid-cols-2 gap-2 md:contents">
-      <div class="col-span-2 grid md:contents">
-        <HomeJoinRoom :size="isTouch ? 'lg' : 'md'" />
-      </div>
       <AppButton
         :size="isTouch ? 'lg' : 'md'"
         variant="outline"

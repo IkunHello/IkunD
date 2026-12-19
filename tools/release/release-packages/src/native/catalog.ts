@@ -80,14 +80,14 @@ export function desktopAssets(target: DesktopTarget, version: string): DesktopAs
     const platform = arch === 'x64' ? 'darwin-x86_64' : 'darwin-aarch64'
     return [
       {
-        source: `OpenPencil_${version}_${arch}.dmg`,
-        name: `OpenPencil_${label}_${arch}.dmg`,
+        source: `IkunD_${version}_${arch}.dmg`,
+        name: `IkunD_${label}_${arch}.dmg`,
         updaterKeys: [],
         signed: false
       },
       {
-        source: 'OpenPencil.app.tar.gz',
-        name: `OpenPencil_${arch}.app.tar.gz`,
+        source: 'IkunD.app.tar.gz',
+        name: `IkunD_${label}_${arch}.app.tar.gz`,
         updaterKeys: [platform, `${platform}-app`],
         signed: true
       }
@@ -96,20 +96,11 @@ export function desktopAssets(target: DesktopTarget, version: string): DesktopAs
   if (target.endsWith('windows-msvc')) {
     const arch = target.startsWith('aarch64') ? 'arm64' : 'x64'
     const platform = target.startsWith('aarch64') ? 'windows-aarch64' : 'windows-x86_64'
-    const nsis = {
-      source: `OpenPencil_${version}_${arch}-setup.exe`,
-      name: `OpenPencil_${label}_${arch}-setup.exe`,
-      // Without an MSI, a nightly's NSIS installer also answers the platform's own updater key.
-      updaterKeys: nightly ? [platform, `${platform}-nsis`] : [`${platform}-nsis`],
-      signed: true
-    }
-    if (nightly) return [nsis]
     return [
-      nsis,
       {
-        source: `OpenPencil_${version}_${arch}_en-US.msi`,
-        name: `OpenPencil_${label}_${arch}_en-US.msi`,
-        updaterKeys: [platform, `${platform}-msi`],
+        source: `IkunD_${version}_${arch}-setup.exe`,
+        name: `IkunD_${label}_${arch}-setup.exe`,
+        updaterKeys: [platform, `${platform}-nsis`],
         signed: true
       }
     ]

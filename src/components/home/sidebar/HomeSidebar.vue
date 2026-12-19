@@ -30,6 +30,7 @@ const {
   account = null,
   workspaces = [],
   sharedCount = 0,
+  recoverableCount = 0,
   storage = null,
   cloud = true,
   checking = false
@@ -49,12 +50,15 @@ const {
     public?: boolean
   }[]
   sharedCount?: number
+  recoverableCount?: number
   /** The configured storage bucket, or null when no storage is set up. */
   storage?: { label: string; detail: string } | null
 }>()
 
 const emit = defineEmits<{
   select: [location: HomeLocation]
+  openLocalFile: []
+  openSettings: []
   connect: []
   openAccount: []
   storageSettings: []
@@ -66,6 +70,9 @@ const emit = defineEmits<{
 const ui = sideList()
 const menuUI = menu()
 const t = useMessages('cloud/editor')
+const menuMessages = useMessages('menu')
+const recoveryMessages = useMessages('recovery')
+const settingsMessages = useMessages('settings')
 const isActive = (location: HomeLocation) =>
   active.kind === location.kind && active.id === location.id
 const workspaceLocations = computed(() =>
@@ -79,15 +86,37 @@ const workspaceLocations = computed(() =>
 <template>
   <nav :class="ui.root()" :aria-label="t.homeLocations">
     <div :class="ui.group()">
-      <button
-        type="button"
-        :class="ui.item()"
-        :data-active="isActive({ kind: 'recent', id: 'recent' })"
-        @click="emit('select', { kind: 'recent', id: 'recent' })"
-      >
-        <icon-lucide-clock :class="ui.icon()" />
-        <span :class="ui.label()">{{ t.homeRecent }}</span>
-      </button>
+      <div :class="ui.items()">
+        <button
+          type="button"
+          :class="ui.item()"
+          :data-active="isActive({ kind: 'recent', id: 'recent' })"
+          @click="emit('select', { kind: 'recent', id: 'recent' })"
+        >
+          <icon-lucide-clock :class="ui.icon()" />
+          <span :class="ui.label()">{{ t.homeRecent }}</span>
+        </button>
+        <button
+          type="button"
+          :class="ui.item()"
+          data-test-id="home-sidebar-open-local"
+          @click="emit('openLocalFile')"
+        >
+          <icon-lucide-folder-open :class="ui.icon()" />
+          <span :class="ui.label()">{{ menuMessages.open }}</span>
+        </button>
+        <button
+          type="button"
+          :class="ui.item()"
+          :data-active="isActive({ kind: 'recovery', id: 'recovery' })"
+          data-test-id="home-sidebar-recovery"
+          @click="emit('select', { kind: 'recovery', id: 'recovery' })"
+        >
+          <icon-lucide-history :class="ui.icon()" />
+          <span :class="ui.label()">{{ recoveryMessages.sectionTitle }}</span>
+          <span v-if="recoverableCount" :class="ui.trailing()">{{ recoverableCount }}</span>
+        </button>
+      </div>
     </div>
 
     <div v-if="cloud" :class="ui.group()">
@@ -220,6 +249,20 @@ const workspaceLocations = computed(() =>
           <icon-lucide-database :class="ui.icon()" />
           <span :class="ui.label()">{{ storage.label }}</span>
           <span :class="ui.trailing()">{{ storage.detail }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div :class="ui.group()">
+      <div :class="ui.items()">
+        <button
+          type="button"
+          :class="ui.item()"
+          data-test-id="home-sidebar-settings"
+          @click="emit('openSettings')"
+        >
+          <icon-lucide-settings :class="ui.icon()" />
+          <span :class="ui.label()">{{ settingsMessages.title }}</span>
         </button>
       </div>
     </div>

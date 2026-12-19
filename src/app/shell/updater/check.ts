@@ -1,11 +1,13 @@
-import { promiseTimeout } from '@vueuse/core'
+import { promiseTimeout, useLocalStorage } from '@vueuse/core'
 import type { Ref } from 'vue'
 
 import { errorMessage } from '@open-pencil/std/errors'
+import { HOUR_MS } from '@open-pencil/std/timing'
 
 import { appPreferences } from '@/app/settings/preferences/store'
 import { toast } from '@/app/shell/ui'
 import { canSelfUpdate } from '@/app/tauri/capabilities'
+import { IS_BROWSER } from '@/constants'
 
 import { resolveUpdateChannel } from './channel'
 import { checkUpdateChannel } from './feed'
@@ -13,6 +15,20 @@ import { updateFailureText, type UpdaterMessages } from './messages'
 import { openUpdaterWindow } from './window'
 
 export const STARTUP_UPDATE_CHECK_DELAY_MS = 2500
+const STARTUP_UPDATE_CHECK_INTERVAL_MS = 24 * HOUR_MS
+const LAST_STARTUP_UPDATE_CHECK_KEY = 'ikund:last-startup-update-check-ms'
+const lastStartupUpdateCheckMs = IS_BROWSER
+  ? useLocalStorage<number>(LAST_STARTUP_UPDATE_CHECK_KEY, 0, { writeDefaults: false })
+  : { value: 0 }
+
+function shouldRunDailyStartupCheck(now = Date.now()): boolean {
+  const last = lastStartupUpdateCheckMs.value
+  if (Number.isFinite(last) && last > 0 && now - last < STARTUP_UPDATE_CHECK_INTERVAL_MS) {
+    return false
+  }
+  lastStartupUpdateCheckMs.value = now
+  return true
+}
 
 interface UpdateCheckOptions {
   silent?: boolean
@@ -45,7 +61,7 @@ export async function scheduleStartupUpdateCheck(messages: Ref<UpdaterMessages>)
   await promiseTimeout(STARTUP_UPDATE_CHECK_DELAY_MS)
   // Read after the delay so a switch flipped during it still skips the request.
   // Check for Updates calls checkForAppUpdate and does not look at this preference.
-  if (appPreferences.value.updates.checkOnStartup) {
+  if (appPreferences.value.updates.checkOnStartup && shouldRunDailyStartupCheck()) {
     await checkForAppUpdate({ silent: true, messages })
   }
 }

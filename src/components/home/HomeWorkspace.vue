@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage } from '@vueuse/core'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { DocumentKind } from '@open-pencil/scene-graph'
 import { errorMessage } from '@open-pencil/std/errors'
@@ -9,50 +9,50 @@ import { useMessages, useLocale } from '@open-pencil/vue/i18n'
 
 import { CLOUD_INCLUDED, CLOUD_STORAGE_PROVIDER_ID } from '@/app/cloud/integration'
 import { useHomeLocations } from '@/app/home/locations'
-import { useDateFormat } from '@/app/i18n/date'
 import {
   activeStorageProviderID,
-  readStoragePreferences,
   storagePreferencesComplete,
-  storageProviderRegistry,
   type StorageDocument,
   type StorageLocation
 } from '@/app/integrations/storage'
+import { aliyunOssProfile } from '@/app/integrations/storage/aliyun-oss/store'
 import { recentDocumentKind, type RecentDocument } from '@/app/recent-files'
 import {
   matchingRecentFiles,
   openRecentDocument,
   useRecentFilesWorkspace
 } from '@/app/recent-files/workspace'
-import { useCredentialSettings } from '@/app/settings/credentials/preferences/use'
 import { openSettingsDialog } from '@/app/settings/dialog'
+import { openFileDialog } from '@/app/shell/menu/use'
+import { toast } from '@/app/shell/ui'
+import {
+  downloadMigrationBundle,
+  exportRecoveryMigrationBundle,
+  importMigrationBundle,
+  parseMigrationBundle
+} from '@/app/storage/migration/bundle'
 import { createStoredDocument } from '@/app/storage/workspace/create'
-import { activeStorageLocation, createStorageWorkspaceSource } from '@/app/storage/workspace/source'
-import { openStorageDocumentInNewTab } from '@/app/tabs'
-import { recoverable } from '@/app/tabs/recovery'
+import { createStorageWorkspaceSource } from '@/app/storage/workspace/source'
+import { recoverable, refreshRecoverableSnapshots } from '@/app/tabs/recovery'
 import {
   CloudSharedSection,
   CloudTrashSection,
   CloudWorkspaceSection
 } from '@/components/cloud/integration'
-import DocumentDeleteDialog from '@/components/home/document/DocumentDeleteDialog.vue'
-import DocumentEntry from '@/components/home/document/DocumentEntry.vue'
 import { ofKind, type DocumentKindFilter } from '@/components/home/document/filter'
 import HomeLayout from '@/components/home/HomeLayout.vue'
+import HomeOssSection from '@/components/home/oss/HomeOssSection.vue'
 import RecentFilesSection from '@/components/home/recent/RecentFilesSection.vue'
 import RecoverySection from '@/components/home/recovery/RecoverySection.vue'
 import HomeSearchActions from '@/components/home/search/HomeSearchActions.vue'
 import HomeLocationMenu from '@/components/home/sidebar/HomeLocationMenu.vue'
 import HomeSidebar from '@/components/home/sidebar/HomeSidebar.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
-import IconButton from '@/components/ui/button/IconButton.vue'
 
 const emit = defineEmits<{ 'new-document': [kind: DocumentKind] }>()
-const storage = useMessages('storage')
 const files = useMessages('files')
-const common = useMessages('common')
 const settings = useMessages('settings')
-const credentials = useMessages('credentials')
+const recovery = useMessages('recovery')
 const { locale } = useLocale()
 const view = useLocalStorage<'grid' | 'list'>('open-pencil:home-files-view', 'grid')
 /** Which kind of file Home lists, as Figma's file filter picks; a file of unknown kind shows in all. */
@@ -83,51 +83,11 @@ const storageWorkspace = useDocumentWorkspace<StorageDocument>({
   previewConcurrency: 6
 })
 const storageDocuments = storageWorkspace.documents
-const storageLocation = computed(() => activeStorageLocation())
-const deletingStorageDocument = shallowRef<StorageDocument | null>(null)
-function documentMenu(document: StorageDocument) {
-  return {
-    actions: files.value.documentActions({ name: document.name }),
-    delete: files.value.deleteDocument
-  }
-}
-const storageLoading = storageWorkspace.loading
-// Paused credential access has its own fix, so the card offers it instead of the raw native error.
-const credentialAccess = useCredentialSettings()
-async function retryCredentialAccess() {
-  await credentialAccess.retry()
-  if (!credentialAccess.paused.value) await storageWorkspace.refresh()
-}
-const storageError = computed(() => {
-  const error = storageWorkspace.error.value
-  if (error == null) return null
-  return errorMessage(error)
-})
-const storageDescription = computed(() => {
-  const provider = storageProviderRegistry.get(activeStorageProviderID.value)
-  const preferences = readStoragePreferences(activeStorageProviderID.value)
-  const bucket = preferences.bucket?.trim()
-  const endpoint = preferences.endpoint?.trim()
-  let label = provider.label
-  if (endpoint) {
-    try {
-      const hostname = new URL(endpoint).hostname
-      if (hostname.endsWith('.r2.cloudflarestorage.com')) label = storage.value.providerR2
-      else if (hostname.includes('amazonaws.com')) label = storage.value.providerAmazonS3
-      else if (hostname.includes('backblazeb2.com')) label = storage.value.providerBackblaze
-      else if (hostname) label = storage.value.providerS3
-    } catch {
-      label = provider.label
-    }
-  }
-  return bucket ? `${label} · ${bucket}` : label
-})
-/** The storage bucket as the sidebar lists it, or a prompt to set it up. */
+/** The Aliyun OSS repository as the sidebar lists it, or a prompt to set it up. */
 const sidebarStorage = computed(() => {
-  if (!storageConfigured.value)
-    return { label: storage.value.workspace, detail: settings.value.notConfigured }
-  const bucket = readStoragePreferences(activeStorageProviderID.value).bucket?.trim()
-  return { label: bucket || storage.value.workspace, detail: storageDescription.value }
+  const oss = aliyunOssProfile.value
+  if (!oss) return { label: '我的 OSS', detail: settings.value.notConfigured }
+  return { label: oss.alias, detail: oss.bucket }
 })
 /** Where New design creates, named on the button; a local file when this is null. */
 const newDesignTarget = computed<{ location: StorageLocation; label: string } | null>(() => {
@@ -169,8 +129,6 @@ const newDesignTarget = computed<{ location: StorageLocation; label: string } | 
   }
   return null
 })
-const storagePreviewURL = storageWorkspace.previewURL
-const vStoragePreview = storageWorkspace.previewDirective
 const normalizedQuery = computed(() => query.value.trim().toLocaleLowerCase(locale.value))
 const searchedRecentFiles = computed(() =>
   matchingRecentFiles(documents.value, normalizedQuery.value, locale.value)
@@ -180,28 +138,19 @@ const filteredRecentFiles = computed(() =>
     ofKind(recentDocumentKind(document), kindFilter.value)
   )
 )
-// Only Recent files offers the kind filter, so storage lists every kind.
-const filteredStorageDocuments = computed(() =>
-  storageDocuments.value.filter(
-    (document) =>
-      !normalizedQuery.value ||
-      document.name.toLocaleLowerCase(locale.value).includes(normalizedQuery.value)
-  )
-)
 const filteredRecoverable = computed(() =>
   recoverable.value.filter((snapshot) =>
     snapshot.documentName.toLocaleLowerCase(locale.value).includes(normalizedQuery.value)
   )
 )
-// Recent files counts matches before its kind filter, so its kind control stays to switch kinds;
-// storage has none to count while its first listing loads. Unsaved work shows in every place.
+// Recent files counts matches before its kind filter, so its kind control stays to switch kinds.
+// OSS view handles its own empty/search feedback.
 const noSearchMatches = computed(() => {
-  if (!normalizedQuery.value || filteredRecoverable.value.length > 0) return false
-  if (places.location.value.kind !== 'storage') return searchedRecentFiles.value.length === 0
-  return (
-    filteredStorageDocuments.value.length === 0 &&
-    !(storageLoading.value && storageDocuments.value.length === 0)
-  )
+  if (!normalizedQuery.value) return false
+  if (places.location.value.kind === 'storage') return false
+  if (places.location.value.kind === 'recovery') return filteredRecoverable.value.length === 0
+  if (filteredRecoverable.value.length > 0) return false
+  return searchedRecentFiles.value.length === 0
 })
 
 async function openRecent(document: RecentDocument): Promise<void> {
@@ -215,19 +164,46 @@ async function openRecent(document: RecentDocument): Promise<void> {
   }
 }
 
-async function openStorageDocument(document: StorageDocument): Promise<void> {
-  openError.value = null
+const migrationBusy = ref(false)
+
+async function exportRecoveryBackup(): Promise<void> {
+  if (migrationBusy.value) return
+  migrationBusy.value = true
   try {
-    await openStorageDocumentInNewTab(document)
+    const bundle = await exportRecoveryMigrationBundle()
+    downloadMigrationBundle(bundle)
+    toast.info(`已导出 ${bundle.drafts.length} 份草稿备份（不含任何密钥）。`)
   } catch (error) {
-    openError.value = errorMessage(error)
+    toast.error(`导出草稿备份失败：${errorMessage(error)}`)
+  } finally {
+    migrationBusy.value = false
   }
 }
 
-const dates = useDateFormat()
-/** A file's last change; a file that never reported one shows nothing. */
-function formattedDate(updatedAt: string): string {
-  return Date.parse(updatedAt) === 0 ? '' : dates.format(updatedAt, 'dateTime')
+async function onImportBackupFile(event: Event): Promise<void> {
+  const input = event.target
+  if (!(input instanceof HTMLInputElement) || !input.files?.[0]) return
+  const file = input.files[0]
+  input.value = ''
+  if (migrationBusy.value) return
+  migrationBusy.value = true
+  try {
+    const text = await file.text()
+    const bundle = parseMigrationBundle(text)
+    if (!bundle) {
+      toast.error('无法识别的备份文件格式，未改动现有草稿。')
+      return
+    }
+    const result = await importMigrationBundle(bundle)
+    await refreshRecoverableSnapshots()
+    toast.info(
+      `导入完成：新增 ${result.imported} 份，冲突保留副本 ${result.conflictsPreserved} 份，跳过重复 ${result.duplicatesSkipped} 份，拒绝损坏 ${result.corruptedRejected} 份。`
+    )
+  } catch (error) {
+    toast.error(`导入草稿备份失败：${errorMessage(error)}`)
+  } finally {
+    migrationBusy.value = false
+  }
 }
 </script>
 
@@ -240,8 +216,11 @@ function formattedDate(updatedAt: string): string {
         :account="places.account.value"
         :checking="places.checking.value"
         :workspaces="places.workspaces.value"
+        :recoverable-count="recoverable.length"
         :storage="sidebarStorage"
         @select="places.select"
+        @open-local-file="openFileDialog"
+        @open-settings="openSettingsDialog('general')"
         @connect="places.connect"
         @open-account="places.openAccount"
         @storage-settings="places.storageSettings"
@@ -273,7 +252,11 @@ function formattedDate(updatedAt: string): string {
 
     <p v-if="openError" class="mb-4 text-xs text-error" role="alert">{{ openError }}</p>
     <!-- Unsaved work is this device's, so it shows in every place. -->
-    <RecoverySection :view="view" :snapshots="filteredRecoverable" />
+    <RecoverySection
+      v-if="places.location.value.kind !== 'recovery'"
+      :view="view"
+      :snapshots="filteredRecoverable"
+    />
     <!-- Nothing until Cloud says which workspace Home opens on. -->
     <template v-if="places.settling.value" />
     <CloudWorkspaceSection
@@ -310,129 +293,57 @@ function formattedDate(updatedAt: string): string {
         @open="openRecent"
       />
 
-      <section v-if="places.location.value.kind === 'storage'">
-        <div class="mb-3 flex items-start gap-3">
+      <section v-if="places.location.value.kind === 'recovery'" data-test-id="home-recovery-page">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
-            <h2 class="text-base font-semibold">{{ storage.workspace }}</h2>
-            <p class="mt-0.5 truncate text-xs text-muted sm:whitespace-normal">
-              {{ storageDescription }}
-            </p>
+            <h2 class="text-base font-semibold">{{ recovery.sectionTitle }}</h2>
+            <p class="mt-0.5 text-xs text-muted">{{ recovery.sectionDescription }}</p>
           </div>
-          <div class="ms-auto flex shrink-0 items-center gap-1">
-            <IconButton
-              :label="common.refresh"
-              class="size-10 sm:size-7"
-              @click="storageWorkspace.refresh"
-            >
-              <icon-lucide-refresh-cw class="size-3.5" />
-            </IconButton>
-            <IconButton
-              :label="settings.title"
-              class="size-10 sm:size-7"
-              @click="openSettingsDialog('storage')"
-            >
-              <icon-lucide-settings-2 class="size-3.5" />
-            </IconButton>
-          </div>
-        </div>
-
-        <div
-          v-if="storageLoading && storageDocuments.length === 0"
-          class="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"
-          :aria-label="storage.loadingWorkspace"
-        >
-          <div
-            v-for="index in 3"
-            :key="index"
-            class="min-w-0 animate-pulse motion-reduce:animate-none"
-          >
-            <div class="aspect-video rounded-lg border border-border bg-panel-field" />
-            <div class="mt-2 h-3 w-2/3 rounded bg-panel-field" />
-            <div class="mt-1.5 h-2.5 w-1/3 rounded bg-panel-field" />
-          </div>
-        </div>
-
-        <div
-          v-else-if="storageError && storageDocuments.length === 0"
-          class="rounded-lg border border-error/40 px-4 py-6 text-center"
-          role="alert"
-        >
-          <template v-if="credentialAccess.paused.value">
-            <p class="text-xs text-error">{{ credentials.accessPaused }}</p>
+          <div class="flex shrink-0 items-center gap-2">
             <AppButton
+              size="sm"
               variant="outline"
-              class="mt-3"
-              :loading="credentialAccess.busy.value"
-              data-test-id="home-storage-retry-access"
-              @click="retryCredentialAccess"
+              :disabled="migrationBusy || recoverable.length === 0"
+              data-test-id="home-recovery-export"
+              @click="exportRecoveryBackup"
             >
-              {{ credentials.retryAccess }}
+              导出草稿备份
             </AppButton>
-          </template>
-          <template v-else>
-            <p class="text-xs text-error">{{ storageError }}</p>
-            <AppButton variant="outline" class="mt-3" @click="storageWorkspace.refresh">
-              {{ common.refresh }}
-            </AppButton>
-          </template>
+            <label class="inline-flex">
+              <input
+                type="file"
+                accept="application/json,.json"
+                class="sr-only"
+                :disabled="migrationBusy"
+                data-test-id="home-recovery-import-input"
+                @change="onImportBackupFile"
+              />
+              <span
+                class="inline-flex cursor-pointer items-center rounded-md border border-border bg-panel px-2.5 py-1.5 text-xs font-medium text-surface hover:bg-hover"
+              >
+                导入旧版草稿
+              </span>
+            </label>
+          </div>
         </div>
-
-        <div
-          v-else-if="filteredStorageDocuments.length && view === 'grid'"
-          class="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"
-        >
-          <DocumentEntry
-            v-for="document in filteredStorageDocuments"
-            :key="document.id"
-            v-storage-preview="document.id"
-            :name="document.name"
-            :kind="document.kind"
-            :metadata="formattedDate(document.updatedAt)"
-            :previewURL="storagePreviewURL(document.id)"
-            :menu="documentMenu(document)"
-            @open="openStorageDocument(document)"
-            @delete="deletingStorageDocument = document"
-          />
-        </div>
-
-        <div
-          v-else-if="filteredStorageDocuments.length"
-          class="overflow-hidden rounded-lg border border-border"
-        >
-          <DocumentEntry
-            v-for="document in filteredStorageDocuments"
-            :key="document.id"
-            view="list"
-            :name="document.name"
-            :kind="document.kind"
-            :metadata="formattedDate(document.updatedAt)"
-            :menu="documentMenu(document)"
-            @open="openStorageDocument(document)"
-            @delete="deletingStorageDocument = document"
-          />
-        </div>
-
-        <div
-          v-else-if="!storageConfigured"
-          class="rounded-lg border border-dashed border-border px-4 py-4 text-center text-xs text-muted sm:py-6"
-        >
-          <p>{{ storage.notConfigured }}</p>
-          <AppButton variant="outline" class="mt-3" @click="openSettingsDialog('storage')">
-            {{ settings.title }}
-          </AppButton>
-        </div>
-
+        <RecoverySection
+          v-if="filteredRecoverable.length"
+          :view="view"
+          :snapshots="filteredRecoverable"
+        />
         <div
           v-else-if="!normalizedQuery"
-          class="rounded-lg border border-dashed border-border px-4 py-4 text-center text-xs text-muted sm:py-6"
+          class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-xs text-muted"
         >
-          {{ storage.emptyStorageWorkspace }}
+          <p class="font-medium text-surface">{{ recovery.sectionTitle }}</p>
+          <p class="mt-1">{{ recovery.sectionDescription }}</p>
         </div>
-        <DocumentDeleteDialog
-          v-model:document="deletingStorageDocument"
-          :location="storageLocation"
-        />
       </section>
+
+      <HomeOssSection
+        v-if="places.location.value.kind === 'storage'"
+        :query="normalizedQuery"
+      />
     </template>
   </HomeLayout>
 </template>

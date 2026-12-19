@@ -15,6 +15,7 @@ export interface RecoverySnapshotMeta {
   updatedAt: string
   byteLength: number
   formatVersion: 1
+  sha256?: string
   scope?: RecoverySnapshotScope | null
 }
 

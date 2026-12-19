@@ -1,18 +1,28 @@
 import { createIdbRecoveryStore } from '@/app/document/recovery/idb'
 import { createMemoryRecoveryStore } from '@/app/document/recovery/memory'
+import { createNativeRecoveryStore } from '@/app/document/recovery/native'
 import type {
   RecoverySnapshot,
   RecoverySnapshotInput,
   RecoverySnapshotMeta,
   RecoveryStore
 } from '@/app/document/recovery/types'
+import { IS_TAURI } from '@/constants'
 
 let singleton: RecoveryStore | null = null
 let memoryFallback = false
 
+/** Whether the active recovery store is writing to durable storage (disk or IndexedDB). */
+export function isRecoveryDurable(): boolean {
+  return !memoryFallback
+}
+
 function warnMemoryFallback(error?: unknown): void {
   if (memoryFallback) return
-  console.warn('[Recovery] IndexedDB unavailable; crash recovery is limited to this session', error)
+  console.warn(
+    '[Recovery] Durable recovery storage unavailable; crash recovery is limited to this session',
+    error
+  )
   memoryFallback = true
 }
 
@@ -111,6 +121,11 @@ function createResilientRecoveryStore(primary: RecoveryStore): RecoveryStore {
 
 export function getRecoveryStore(): RecoveryStore {
   if (singleton) return singleton
+  if (IS_TAURI) {
+    memoryFallback = false
+    singleton = createResilientRecoveryStore(createNativeRecoveryStore())
+    return singleton
+  }
   if (typeof indexedDB === 'undefined') {
     warnMemoryFallback()
     singleton = createMemoryRecoveryStore()

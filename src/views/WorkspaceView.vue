@@ -2,7 +2,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { useHead } from '@unhead/vue'
-import { whenever } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -10,18 +9,10 @@ import { readEmbedderOrigin } from '@open-pencil/embed'
 import { errorMessage } from '@open-pencil/std/errors'
 import { useMessages } from '@open-pencil/vue/i18n'
 
-import {
-  aiSetupDialogOpen,
-  offerAISetupOnFirstRun
-} from '@/app/ai/models/settings/onboarding/dialog'
 import { exposeAutomationTestRequests } from '@/app/automation/bridge/test-hooks'
-import { startMCPRuntime, stopMCPRuntime } from '@/app/automation/mcp/runtime'
-import { startWebMCP } from '@/app/automation/webmcp/runtime'
 import { exposeCollaborationActions } from '@/app/browser-bridge'
-import { offerCampaignPrompt, startCampaignClock } from '@/app/campaigns'
 import { openingCloudLink, shownEditorStore, versionPreviewKey } from '@/app/cloud/integration'
 import { useJoinRoom } from '@/app/collab/join'
-import { bindDesktopRoomLinks } from '@/app/collab/room/links'
 import { COLLAB_KEY, useCollab } from '@/app/collab/use'
 import { openDemoDocument } from '@/app/demo/document'
 import { startEmbedderBridge } from '@/app/document/io/embedder'
@@ -52,7 +43,6 @@ import {
 } from '@/app/tabs'
 import { syncTabAddress } from '@/app/tabs/address'
 import { isTauri } from '@/app/tauri/env'
-import { offerUsageStatsPrompt, startSharing, usageStatsPrompt } from '@/app/telemetry'
 import ColorSpaceBanner from '@/components/canvas/ColorSpaceBanner.vue'
 import {
   CloudCreditsBanner,
@@ -146,40 +136,6 @@ function openFirstTab(): Tab {
   }
 }
 
-// A first visit to the demo link is a first run too; the welcome there skips the tour offer.
-const welcomeShown =
-  createdInitialTab && (route.path === '/' || route.meta.demo) && !appRuntimeConfig.test
-    ? offerAISetupOnFirstRun({ inTour: route.meta.demo === true })
-    : false
-const sharingStarted = startSharing()
-// Release builds show campaigns, such as the donation ask; development and test runs would only
-// be interrupted.
-const showsCampaigns = import.meta.env.PROD && !appRuntimeConfig.test
-// One question per launch: a first run is asked about usage stats once the welcome closes, and
-// a later launch about usage stats if still unanswered, otherwise shows a campaign that is due.
-if (welcomeShown) {
-  startCampaignClock()
-  whenever(
-    () => !aiSetupDialogOpen.value,
-    async () => {
-      await sharingStarted
-      offerUsageStatsPrompt('welcome')
-    },
-    { once: true }
-  )
-} else {
-  // Asked once the window shows what it opened, not over the loading screen.
-  whenever(
-    () => !openingCloudLink.value,
-    async () => {
-      await sharingStarted
-      offerUsageStatsPrompt('prompt')
-      if (showsCampaigns && !usageStatsPrompt.value) void offerCampaignPrompt()
-    },
-    { once: true, immediate: true }
-  )
-}
-
 useHead({ title: route.meta.demo ? 'Demo' : undefined })
 useKeyboard()
 useEditorMenu()
@@ -194,7 +150,6 @@ syncTabAddress(router, route)
 useEditorWheelGuard()
 
 const fileAssociationCleanup = ref<(() => void) | null>(null)
-const roomLinksCleanup = ref<(() => void) | null>(null)
 
 /**
  * A drain that fails wholesale — the `take_pending_open` invoke, the event binding —
@@ -263,26 +218,14 @@ async function bindAssociatedFileOpen(): Promise<void> {
   await drainPendingOpens()
 }
 
-let stopWebMCP: (() => void) | undefined
 let stopEmbedderBridge: (() => void) | undefined
 let unmounted = false
 
 onMounted(async () => {
-  stopWebMCP = startWebMCP(getActiveStore)
-  await startMCPRuntime(getActiveStore)
-
   try {
     await bindAssociatedFileOpen()
   } catch (error) {
     reportOpenFailure(error)
-  }
-
-  try {
-    roomLinksCleanup.value = await bindDesktopRoomLinks((roomId) => {
-      if (!joinRoomFromInput(roomId)) toast.error(collaboration.value.invalidRoomLink)
-    })
-  } catch (error) {
-    console.error('[Room link]', error)
   }
 
   // The browser twin of the deep link: the desktop build takes its links through the
@@ -309,10 +252,7 @@ onMounted(async () => {
 onUnmounted(() => {
   unmounted = true
   stopEmbedderBridge?.()
-  stopWebMCP?.()
-  void stopMCPRuntime()
   fileAssociationCleanup.value?.()
-  roomLinksCleanup.value?.()
 })
 </script>
 

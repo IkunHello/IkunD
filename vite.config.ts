@@ -41,8 +41,11 @@ export default defineConfig(async ({ command, mode }) => {
   // which serves it under /admin behind Cloudflare Access.
   const metrics = mode === 'metrics'
   const env = loadEnv(mode, __dirname, 'VITE_')
-  // `VITE_OPENPENCIL_CLOUD=off` builds the editor without OpenPencil Cloud.
-  const cloud = env.VITE_OPENPENCIL_CLOUD !== 'off'
+  // Desktop and standalone builds default to Cloud-off (`VITE_OPENPENCIL_CLOUD=off`).
+  // Legacy `--mode cloud` builds keep Cloud enabled unless explicitly switched off.
+  const cloud = cloudSite
+    ? env.VITE_OPENPENCIL_CLOUD !== 'off'
+    : env.VITE_OPENPENCIL_CLOUD === 'on'
   // Agents automate the editor's own development server; a Cloud site, built or served, has none.
   const automation = !metrics && !cloudSite
   await ensureBrandAssets(['web'])

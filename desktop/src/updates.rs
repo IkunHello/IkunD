@@ -15,10 +15,9 @@ use url::Url;
 
 use crate::capabilities::DesktopCapabilities;
 
-const STABLE_FEED: &str =
-    "https://github.com/open-pencil/open-pencil/releases/latest/download/latest.json";
-const NIGHTLY_FEED: &str =
-    "https://github.com/open-pencil/open-pencil/releases/download/nightly/latest.json";
+const PRIMARY_STABLE_FEED: &str = "https://ikundata.top/updates/stable/latest.json";
+const FALLBACK_STABLE_FEED: &str =
+    "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json";
 /// The pre-release label of nightly builds, which are versioned `X.Y.Z-nightly.YYYYMMDD`.
 const NIGHTLY_LABEL: &str = "nightly";
 
@@ -39,22 +38,17 @@ impl UpdateChannel {
         }
     }
 
-    fn feed(self) -> &'static str {
-        match self {
-            Self::Stable => STABLE_FEED,
-            Self::Nightly => NIGHTLY_FEED,
-        }
+    fn feeds(self) -> [&'static str; 2] {
+        // V1 ships stable releases only: primary official static manifest, GitHub Releases fallback.
+        let _ = self;
+        [PRIMARY_STABLE_FEED, FALLBACK_STABLE_FEED]
     }
 }
 
-/// Whether a build at `current` following `channel` is offered `remote`: a newer version on its
-/// own channel, or any other version on the other one, which moves it to that channel.
-pub fn offers(channel: UpdateChannel, current: &Version, remote: &Version) -> bool {
-    if UpdateChannel::of(current) == channel {
-        remote > current
-    } else {
-        remote != current
-    }
+/// Whether a build at `current` is offered `remote`.
+/// V1 accepts strictly higher semantic versions only and never downgrades across channels.
+pub fn offers(_channel: UpdateChannel, current: &Version, remote: &Version) -> bool {
+    remote > current
 }
 
 /// What the plugin's JavaScript `Update` is built from, as the plugin's own check returns it.
@@ -89,10 +83,14 @@ pub async fn check_for_update<R: Runtime>(
     if !capabilities.self_update {
         return Err(UpdateError::NotSelfUpdating);
     }
-    let feed = Url::parse(channel.feed())?;
+    let feeds = channel
+        .feeds()
+        .into_iter()
+        .map(Url::parse)
+        .collect::<Result<Vec<_>, _>>()?;
     let updater = webview
         .updater_builder()
-        .endpoints(vec![feed])?
+        .endpoints(feeds)?
         .version_comparator(move |current, release| offers(channel, &current, &release.version))
         .build()?;
     let Some(update) = updater.check().await? else {
@@ -159,18 +157,16 @@ mod tests {
     }
 
     #[test]
-    fn moves_to_the_other_channel_even_to_an_older_version() {
-        // A nightly switched to stable takes the current stable release at once.
-        assert!(offers(
+    fn never_downgrades_across_channels() {
+        assert!(!offers(
             UpdateChannel::Stable,
             &version("0.17.0-nightly.20261116"),
             &version("0.16.2")
         ));
-        // A stable or beta build switched to nightly takes the newest nightly.
         assert!(offers(
-            UpdateChannel::Nightly,
+            UpdateChannel::Stable,
             &version("0.17.0-beta.5"),
-            &version("0.17.0-nightly.20261116")
+            &version("0.17.0")
         ));
     }
 }

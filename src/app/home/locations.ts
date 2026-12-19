@@ -12,6 +12,7 @@ const CLOUD_PLACES: ReadonlySet<HomeLocation['kind']> = new Set(['workspace', 's
 /** A Home location as the sidebar and the phone menu name it. */
 export type HomeLocationView =
   | { kind: 'recent'; id: 'recent' }
+  | { kind: 'recovery'; id: 'recovery' }
   | { kind: 'workspace'; id: string }
   | { kind: 'shared'; id: 'shared' }
   | { kind: 'trash'; id: 'trash' }
@@ -19,6 +20,7 @@ export type HomeLocationView =
 
 const VIEWS = {
   recent: { kind: 'recent', id: 'recent' },
+  recovery: { kind: 'recovery', id: 'recovery' },
   shared: { kind: 'shared', id: 'shared' },
   trash: { kind: 'trash', id: 'trash' },
   storage: { kind: 'storage', id: 'storage' }
