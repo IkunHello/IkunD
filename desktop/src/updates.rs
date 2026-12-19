@@ -15,9 +15,9 @@ use url::Url;
 
 use crate::capabilities::DesktopCapabilities;
 
-const PRIMARY_STABLE_FEED: &str = "https://ikundata.top/updates/stable/latest.json";
-const FALLBACK_STABLE_FEED: &str =
+const PRIMARY_STABLE_FEED: &str =
     "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json";
+const FALLBACK_STABLE_FEED: &str = "https://ikundata.top/updates/stable/latest.json";
 /// The pre-release label of nightly builds, which are versioned `X.Y.Z-nightly.YYYYMMDD`.
 #[cfg(test)]
 const NIGHTLY_LABEL: &str = "nightly";

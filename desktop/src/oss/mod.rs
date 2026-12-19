@@ -355,12 +355,27 @@ pub fn sign_oss_v4(
 }
 
 fn build_http_client() -> Result<reqwest::Client, OssError> {
+    // Connect directly over HTTP/1.1 with redirects disabled so local desktop proxies or HTTP/2
+    // stream resets never break Aliyun OSS PUT uploads or leak credentials across redirects.
     reqwest::Client::builder()
+        .http1_only()
+        .no_proxy()
         .redirect(Policy::none())
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(REQUEST_TIMEOUT)
         .build()
-        .map_err(|e| OssError::Network(e.to_string()))
+        .map_err(|e| OssError::Network(format_reqwest_error(&e)))
+}
+
+fn format_reqwest_error(err: &reqwest::Error) -> String {
+    use std::error::Error;
+    let mut parts = vec![err.to_string()];
+    let mut current = err.source();
+    while let Some(source) = current {
+        parts.push(source.to_string());
+        current = source.source();
+    }
+    parts.join(" -> ")
 }
 
 fn resolve_credentials(
@@ -548,7 +563,7 @@ pub async fn oss_test_connection(
             steps.push(OssTestStep {
                 step: "dnsTls",
                 ok: false,
-                message: format!("无法建立 HTTPS 连接：{err}"),
+                message: format!("无法建立 HTTPS 连接：{}", format_reqwest_error(&err)),
             });
             return Ok(OssTestResult {
                 ok: false,
@@ -674,7 +689,7 @@ pub async fn oss_list_page(
     let resp = req
         .send()
         .await
-        .map_err(|e| OssError::Network(e.to_string()))?;
+        .map_err(|e| OssError::Network(format_reqwest_error(&e)))?;
     let status = resp.status().as_u16();
     let body = resp.text().await.unwrap_or_default();
     if status != 200 {
@@ -761,7 +776,7 @@ pub async fn oss_pull_copy(
     state.active_transfers.lock().insert(transfer_id.clone(), tx);
 
     let resp_result = tokio::select! {
-        res = req.send() => res.map_err(|e| OssError::Network(e.to_string())),
+        res = req.send() => res.map_err(|e| OssError::Network(format_reqwest_error(&e))),
         _ = rx => Err(OssError::Cancelled),
     };
     state.active_transfers.lock().remove(&transfer_id);
@@ -911,7 +926,7 @@ pub async fn oss_push_snapshot(
     let (tx, rx) = oneshot::channel();
     state.active_transfers.lock().insert(transfer_id.clone(), tx);
     let resp_result = tokio::select! {
-        res = req.send() => res.map_err(|e| OssError::Network(e.to_string())),
+        res = req.send() => res.map_err(|e| OssError::Network(format_reqwest_error(&e))),
         _ = rx => Err(OssError::Cancelled),
     };
     state.active_transfers.lock().remove(&transfer_id);

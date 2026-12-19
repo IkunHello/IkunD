@@ -143,8 +143,8 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJEOEY1OUJCNjBBMzZCNTYKUldSV2E2Tmd1MW1QTFc2dUhJYjRLcEpNalNiWWZQZjBZUm5aSmg1MWNWY1d1SjlzTjFGUDJnZisK",
       "requireSignedVersion": true,
       "endpoints": [
-        "https://ikundata.top/updates/stable/latest.json",
-        "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json"
+        "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json",
+        "https://ikundata.top/updates/stable/latest.json"
       ],
       "windows": {
         "installMode": "passive"
