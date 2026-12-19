@@ -19,6 +19,7 @@ const PRIMARY_STABLE_FEED: &str = "https://ikundata.top/updates/stable/latest.js
 const FALLBACK_STABLE_FEED: &str =
     "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json";
 /// The pre-release label of nightly builds, which are versioned `X.Y.Z-nightly.YYYYMMDD`.
+#[cfg(test)]
 const NIGHTLY_LABEL: &str = "nightly";
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -30,6 +31,7 @@ pub enum UpdateChannel {
 
 impl UpdateChannel {
     /// The channel a build belongs to, read from its version.
+    #[cfg(test)]
     pub fn of(version: &Version) -> Self {
         if version.pre.as_str().split('.').next() == Some(NIGHTLY_LABEL) {
             Self::Nightly

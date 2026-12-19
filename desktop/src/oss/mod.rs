@@ -66,6 +66,7 @@ pub enum OssError {
     ReadOnlyMode,
     #[error("OSS credentials are not configured for this profile")]
     MissingCredentials,
+    #[allow(dead_code)]
     #[error("STS temporary credentials have expired; please re-authorize")]
     CredentialsExpired,
     #[error("Object exceeds the V1 single-file size limit (200 MiB)")]
