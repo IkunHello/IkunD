@@ -34,6 +34,7 @@ concurrency:
 env:
   VITE_OPENPENCIL_CLOUD: off
   VITE_OPENPENCIL_FEEDBACK: off
+  NODE_OPTIONS: --max-old-space-size=6144
 
 jobs:
   prepare:
@@ -116,12 +117,6 @@ jobs:
             conf.version = process.argv[1];
             fs.writeFileSync('desktop/tauri.conf.json', JSON.stringify(conf, null, 2) + '\n');
           " "$VERSION"
-
-      - name: Build packages and desktop assets
-        run: |
-          bun run build:packages
-          bun run generate:icons --target desktop
-          bun run generate:tauri-menu
 
       - name: Build signed Tauri desktop bundle
         env:
