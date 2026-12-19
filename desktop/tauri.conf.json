@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "bun run generate:icons --target desktop && bun run generate:tauri-menu && bun run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "bun run generate:icons --target desktop && bun run generate:tauri-menu && bun run build",
+    "beforeBuildCommand": "bun run generate:icons --target desktop && bun run generate:tauri-menu && bun run build:desktop",
     "frontendDist": "../dist"
   },
   "app": {

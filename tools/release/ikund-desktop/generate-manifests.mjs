@@ -78,7 +78,7 @@ function requireFile(dir, fileName) {
 export function buildReleaseManifests({
   version,
   artifactsDir,
-  baseUrl,
+  baseURL,
   channel = 'stable',
   notes = '',
   pubDate = new Date().toISOString(),
@@ -90,11 +90,11 @@ export function buildReleaseManifests({
   if (!['stable', 'staging'].includes(channel)) {
     throw new Error(`Channel must be 'stable' or 'staging', received: ${channel}`)
   }
-  const parsedBase = new URL(baseUrl)
+  const parsedBase = new URL(baseURL)
   if (parsedBase.protocol !== 'https:') {
-    throw new Error(`Release baseUrl must use HTTPS, received: ${baseUrl}`)
+    throw new Error(`Release baseURL must use HTTPS, received: ${baseURL}`)
   }
-  const cleanBase = baseUrl.replace(/\/+$/, '')
+  const cleanBase = baseURL.replace(/\/+$/, '')
 
   const winExe = requireFile(artifactsDir, `IkunD_${version}_x64-setup.exe`)
   const winSig = readSignature(join(artifactsDir, `${winExe.fileName}.sig`))
@@ -107,7 +107,7 @@ export function buildReleaseManifests({
   const macX64Tar = requireFile(artifactsDir, `IkunD_${version}_x64.app.tar.gz`)
   const macX64Sig = readSignature(join(artifactsDir, `${macX64Tar.fileName}.sig`))
 
-  const latestJson = {
+  const latestJSON = {
     version,
     notes,
     pub_date: pubDate,
@@ -128,7 +128,7 @@ export function buildReleaseManifests({
   }
 
   // Website download manifest strictly exposes first-install packages (.exe / .dmg), never .app.tar.gz.
-  const downloadsJson = {
+  const downloadsJSON = {
     schemaVersion: 1,
     channel,
     version,
@@ -176,7 +176,7 @@ export function buildReleaseManifests({
   const allFiles = [winExe, macArmDmg, macArmTar, macX64Dmg, macX64Tar]
   const sha256Sums = `${allFiles.map((f) => `${f.sha256}  ${f.fileName}`).join('\n')}\n`
 
-  return { latestJson, downloadsJson, sha256Sums }
+  return { latestJSON, downloadsJSON, sha256Sums }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -188,10 +188,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(1)
   }
 
-  const { latestJson, downloadsJson, sha256Sums } = buildReleaseManifests({
+  const { latestJSON, downloadsJSON, sha256Sums } = buildReleaseManifests({
     version: String(args.version),
     artifactsDir: String(args['artifacts-dir']),
-    baseUrl: String(args['base-url']),
+    baseURL: String(args['base-url']),
     channel: args.channel ? String(args.channel) : 'stable',
     notes: args.notes ? String(args.notes) : '',
     signingStatus: args['signing-status']
@@ -201,12 +201,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   const outDir = String(args['out-dir'])
   mkdirSync(outDir, { recursive: true })
-  writeFileSync(join(outDir, 'latest.json'), `${JSON.stringify(latestJson, null, 2)}\n`, 'utf8')
+  writeFileSync(join(outDir, 'latest.json'), `${JSON.stringify(latestJSON, null, 2)}\n`, 'utf8')
   writeFileSync(
     join(outDir, 'downloads.json'),
-    `${JSON.stringify(downloadsJson, null, 2)}\n`,
+    `${JSON.stringify(downloadsJSON, null, 2)}\n`,
     'utf8'
   )
   writeFileSync(join(outDir, 'SHA256SUMS.txt'), sha256Sums, 'utf8')
-  console.log(`Generated verified ${downloadsJson.channel} manifests for IkunD ${downloadsJson.version} in ${outDir}`)
+  process.stdout.write(
+    `Generated verified ${downloadsJSON.channel} manifests for IkunD ${downloadsJSON.version} in ${outDir}\n`
+  )
 }

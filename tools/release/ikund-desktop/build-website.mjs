@@ -25,4 +25,4 @@ cpSync(resolve(repoRoot, 'assets/brand/mark.svg'), resolve(outDir, 'brand/mark.s
 cpSync(resolve(repoRoot, 'assets/brand/ikund.png'), resolve(outDir, 'brand/ikund.png'))
 cpSync(resolve(repoRoot, 'LICENSE'), resolve(outDir, 'LICENSE'))
 
-console.log(`Built standalone static download website into ${outDir}`)
+process.stdout.write(`Built standalone static download website into ${outDir}\n`)
