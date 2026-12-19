@@ -330,7 +330,7 @@ pub fn sign_oss_v4(
         .collect();
 
     let canonical_request = format!(
-        "{method}\n{canonical_uri}\n{canonical_query}\n{canonical_headers}\n\nUNSIGNED-PAYLOAD"
+        "{method}\n{canonical_uri}\n{canonical_query}\n{canonical_headers}\nhost\nUNSIGNED-PAYLOAD"
     );
 
     let scope = format!("{date_stamp}/{region}/oss/aliyun_v4_request");
@@ -349,7 +349,7 @@ pub fn sign_oss_v4(
     let signature = hex::encode(hmac_sha256(&k_signing, string_to_sign.as_bytes()));
 
     format!(
-        "OSS4-HMAC-SHA256 Credential={}/{scope},Signature={signature}",
+        "OSS4-HMAC-SHA256 Credential={}/{scope},AdditionalHeaders=host,Signature={signature}",
         creds.access_key_id
     )
 }
@@ -1007,7 +1007,7 @@ mod tests {
             "20261219T000000Z",
         );
         assert!(auth.starts_with(
-            "OSS4-HMAC-SHA256 Credential=LTAI-TEST-KEY/20261219/cn-beijing/oss/aliyun_v4_request,Signature="
+            "OSS4-HMAC-SHA256 Credential=LTAI-TEST-KEY/20261219/cn-beijing/oss/aliyun_v4_request,AdditionalHeaders=host,Signature="
         ));
         assert_eq!(auth.split("Signature=").nth(1).unwrap().len(), 64);
     }

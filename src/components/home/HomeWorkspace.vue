@@ -335,8 +335,7 @@ async function onImportBackupFile(event: Event): Promise<void> {
           v-else-if="!normalizedQuery"
           class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-xs text-muted"
         >
-          <p class="font-medium text-surface">{{ recovery.sectionTitle }}</p>
-          <p class="mt-1">{{ recovery.sectionDescription }}</p>
+          <p>暂无未保存的恢复草稿。</p>
         </div>
       </section>
 
