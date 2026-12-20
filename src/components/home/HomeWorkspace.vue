@@ -55,7 +55,6 @@ import AppButton from '@/components/ui/button/AppButton.vue'
 const emit = defineEmits<{ 'new-document': [kind: DocumentKind] }>()
 const files = useMessages('files')
 const settings = useMessages('settings')
-const recovery = useMessages('recovery')
 const { locale } = useLocale()
 const view = useLocalStorage<'grid' | 'list'>('open-pencil:home-files-view', 'grid')
 /** Which kind of file Home lists, as Figma's file filter picks; a file of unknown kind shows in all. */
@@ -299,18 +298,20 @@ async function onImportBackupFile(event: Event): Promise<void> {
 
       <HomeVaultSection
         v-if="!noSearchMatches && places.location.value.kind === 'recent'"
+        v-model:view="view"
+        v-model:kind="kindFilter"
         :query="normalizedQuery"
-        :kind="kindFilter"
-        :view="view"
+        :has-external-recent-files="documents.length > 0"
       />
 
       <RecentFilesSection
-        v-if="!noSearchMatches && places.location.value.kind === 'recent'"
+        v-if="!noSearchMatches && places.location.value.kind === 'recent' && documents.length > 0"
         v-model:view="view"
         v-model:kind="kindFilter"
         :workspace="workspace"
         :documents="filteredRecentFiles"
         :query="normalizedQuery"
+        :show-controls="false"
         @open="openRecent"
       />
 

@@ -9,7 +9,9 @@ export const menuMessageDefaults = {
 
   new: 'New design',
   newBoard: 'New board',
+  newSlides: 'New slides',
   newTab: 'New tab',
+  renameDocument: 'Rename document…',
   open: 'Open…',
   openURL: 'Open from URL…',
   place: 'Place…',

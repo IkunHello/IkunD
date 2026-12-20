@@ -108,5 +108,7 @@
   "community": "Community su Discord",
   "github": "IkunD su GitHub",
   "newBoard": "Nuova lavagna",
-  "toggleAIChat": "Mostra/nascondi chat AI"
+  "toggleAIChat": "Mostra/nascondi chat AI",
+  "newSlides": "Nuova presentazione",
+  "renameDocument": "Rinomina documento…"
 }

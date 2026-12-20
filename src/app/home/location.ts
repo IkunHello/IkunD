@@ -1,8 +1,5 @@
-import { StorageSerializers, useLocalStorage } from '@vueuse/core'
 import * as v from 'valibot'
 import { computed, ref } from 'vue'
-
-import { IS_BROWSER } from '@open-pencil/core/constants'
 
 const homeLocationSchema = v.variant('kind', [
   v.object({ kind: v.literal('recent') }),
@@ -19,12 +16,8 @@ export type HomeLocation = v.InferOutput<typeof homeLocationSchema>
 
 const RECENT: HomeLocation = { kind: 'recent' }
 
-const stored = !IS_BROWSER
-  ? ref<unknown>(null)
-  : useLocalStorage<unknown>('open-pencil:home-location', null, {
-      serializer: StorageSerializers.object,
-      writeDefaults: false
-    })
+/** Kept per session so relaunching the app always lands on Workspace files instead of OSS/Drafts. */
+const stored = ref<unknown>(null)
 
 /** Where Home lists documents from; Recent until the person picks another place. */
 export const homeLocation = computed<HomeLocation>({

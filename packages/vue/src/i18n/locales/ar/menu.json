@@ -108,5 +108,7 @@
   "splitRight": "تقسيم إلى اليمين",
   "splitDown": "تقسيم إلى الأسفل",
   "closeView": "إغلاق العرض",
-  "removeGuide": "إزالة الدليل"
+  "removeGuide": "إزالة الدليل",
+  "newSlides": "عرض تقديمي جديد",
+  "renameDocument": "إعادة تسمية المستند…"
 }

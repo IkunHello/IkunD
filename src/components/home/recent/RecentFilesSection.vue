@@ -14,10 +14,16 @@ import SegmentedControl from '@/components/ui/select/SegmentedControl.vue'
 import { IS_TAURI } from '@/constants'
 
 /** The recent files, as a grid or a list, with the files `documents` keeps of them. */
-const { workspace, documents, query } = defineProps<{
+const {
+  workspace,
+  documents,
+  query,
+  showControls = true
+} = defineProps<{
   workspace: RecentFilesWorkspace
   documents: readonly RecentDocument[]
   query: string
+  showControls?: boolean
 }>()
 const emit = defineEmits<{ open: [document: RecentDocument] }>()
 const view = defineModel<'grid' | 'list'>('view', { required: true })
@@ -59,12 +65,17 @@ function formattedDate(updatedAt: string): string {
   <section>
     <div class="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
       <div class="col-span-2 min-w-0 sm:col-span-1">
-        <h1 class="text-base font-semibold">{{ files.recentFiles }}</h1>
+        <component
+          :is="showControls ? 'h1' : 'h2'"
+          :class="showControls ? 'text-base font-semibold' : 'text-sm font-semibold text-surface'"
+        >
+          {{ files.recentFiles }}
+        </component>
         <p class="mt-0.5 text-xs text-muted">{{ files.recentFilesDescription }}</p>
       </div>
       <!-- Filtering and arranging nothing would only be noise before the first file. -->
       <div
-        v-if="hasRecentFiles"
+        v-if="showControls && hasRecentFiles"
         class="col-span-2 flex items-center justify-end gap-1 sm:col-span-1"
       >
         <AppSelect

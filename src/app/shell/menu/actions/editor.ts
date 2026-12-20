@@ -4,6 +4,7 @@ import type { SceneNode } from '@open-pencil/scene-graph'
 
 import { toggleChatPanel } from '@/app/ai/chat/panel'
 import { useEditorStore } from '@/app/editor/active-store'
+import { triggerDocumentRename } from '@/app/shell/menu/document-name'
 import {
   copySelectionProperties,
   pasteClipboardProperties
@@ -68,6 +69,7 @@ export function createSharedEditorMenuActions(
   isMobile: Ref<boolean>
 ) {
   return {
+    'rename-document': () => triggerDocumentRename(store),
     'copy-properties': onCanvasSelection(() => void copySelectionProperties(store)),
     'paste-properties': onCanvasSelection(() => void pasteClipboardProperties(store)),
     'zoom-in': () => store.applyZoom(-100, window.innerWidth / 2, window.innerHeight / 2),

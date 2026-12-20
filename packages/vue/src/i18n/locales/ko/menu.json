@@ -108,5 +108,7 @@
   "splitRight": "오른쪽으로 분할",
   "splitDown": "아래로 분할",
   "closeView": "보기 닫기",
-  "removeGuide": "가이드 제거"
+  "removeGuide": "가이드 제거",
+  "newSlides": "새 슬라이드",
+  "renameDocument": "문서 이름 바꾸기…"
 }

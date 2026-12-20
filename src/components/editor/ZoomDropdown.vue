@@ -12,6 +12,7 @@ import { resolveEditorProfile } from '@open-pencil/core'
 import { useEditorCommands } from '@open-pencil/vue/editor/commands'
 import { useMessages } from '@open-pencil/vue/i18n'
 
+import { CLOUD_INCLUDED } from '@/app/cloud/integration'
 import { useEditorStore } from '@/app/editor/active-store'
 import {
   setCommentsOnCanvas,
@@ -214,7 +215,11 @@ watch(open, (v) => {
             <AppShortcutText>{{ appMenuShortcutLabel('view-rulers') }}</AppShortcutText>
           </DropdownMenuItem>
 
-          <DropdownMenuItem :class="itemCls" @select.prevent="toggleRemoteCursors">
+          <DropdownMenuItem
+            v-if="CLOUD_INCLUDED"
+            :class="itemCls"
+            @select.prevent="toggleRemoteCursors"
+          >
             <icon-lucide-check
               v-if="store.state.showRemoteCursors"
               class="absolute inset-s-2 size-3.5"

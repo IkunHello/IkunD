@@ -108,5 +108,7 @@
   "community": "Сообщество в Discord",
   "github": "IkunD на GitHub",
   "newBoard": "Новая доска",
-  "toggleAIChat": "Переключить чат AI"
+  "toggleAIChat": "Переключить чат AI",
+  "newSlides": "Новая презентация",
+  "renameDocument": "Переименовать документ…"
 }

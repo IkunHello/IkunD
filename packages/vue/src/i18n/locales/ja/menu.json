@@ -108,5 +108,7 @@
   "community": "Discord コミュニティ",
   "github": "GitHub の IkunD",
   "newBoard": "新規ボード",
-  "toggleAIChat": "AIチャットの切り替え"
+  "toggleAIChat": "AIチャットの切り替え",
+  "newSlides": "新規スライド",
+  "renameDocument": "ドキュメントの名前を変更…"
 }

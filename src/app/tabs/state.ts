@@ -11,6 +11,7 @@ import { fitPageToViewport } from '@/app/document/io/browser'
 import { setActiveEditorStore } from '@/app/editor/active-store'
 import { createEditorStore } from '@/app/editor/session'
 import type { EditorStore } from '@/app/editor/session'
+import { homeLocation } from '@/app/home/location'
 import { rememberDocumentView } from '@/app/recent-files'
 import { resolvedAppTheme } from '@/app/shell/theme'
 import { bindStoreToVault, getVaultDocumentId } from '@/app/storage/vault/keeper'
@@ -160,6 +161,7 @@ function takeNewFileTabPlace(picker: Tab, tab: Tab): void {
 
 /** Opens a New file tab, as Figma's + and ⌘T do. */
 export function openNewFileTab(): Tab {
+  homeLocation.value = { kind: 'recent' }
   const tab: Tab = {
     id: generateTabId(),
     store: createEditorStore(),

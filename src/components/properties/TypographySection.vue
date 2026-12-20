@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import type { TextCase, TextListType } from '@open-pencil/scene-graph'
 import { MIXED, type MixedValue } from '@open-pencil/vue/controls/node-props'
 import type { FontFeatureSections } from '@open-pencil/vue/controls/typography'
-import { useMessages } from '@open-pencil/vue/i18n'
+import { useLocale, useMessages } from '@open-pencil/vue/i18n'
 import { TypographyControlsRoot } from '@open-pencil/vue/primitives/TypographyControls'
 
 import { loadFont } from '@/app/editor/fonts'
@@ -35,6 +35,20 @@ const panels = useMessages('panels')
 const typography = useMessages('panels/typography')
 const menu = useMessages('menu')
 const fonts = useMessages('fonts')
+const { locale } = useLocale()
+const ZH_AXIS_LABELS: Record<string, string> = {
+  opsz: '视觉尺寸',
+  wght: '字重微调',
+  wdth: '字宽',
+  slnt: '倾斜',
+  ital: '斜体'
+}
+function axisDisplayName(tag: string, fallback: string): string {
+  if (locale.value.toLowerCase().startsWith('zh')) {
+    return ZH_AXIS_LABELS[tag] ?? fallback
+  }
+  return fallback
+}
 const fontLoader = { load: loadFont }
 const alignmentOptions = computed(() => [
   { value: 'LEFT', label: panels.value.alignLeft },
@@ -193,7 +207,11 @@ function decorated(value: MixedValue<string>): boolean {
         class="mb-3"
         data-property="variable-axes"
       >
-        <PanelFieldGroup v-for="axis in ctx.axes.value" :key="axis.tag" :label="axis.name">
+        <PanelFieldGroup
+          v-for="axis in ctx.axes.value"
+          :key="axis.tag"
+          :label="axisDisplayName(axis.tag, axis.name)"
+        >
           <FontAxisField
             :axis="axis"
             :optical-size-auto="ctx.opticalSizeAuto.value"

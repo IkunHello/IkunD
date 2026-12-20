@@ -11,6 +11,7 @@ import { useViewportKind } from '@open-pencil/vue/editor/viewport-kind'
 import { useMessages } from '@open-pencil/vue/i18n'
 
 import { floatingChatOpen, propertiesTab } from '@/app/ai/chat/panel'
+import { CLOUD_INCLUDED } from '@/app/cloud/integration'
 import { provideTabEditorStore } from '@/app/editor/active-store'
 import { appRuntimeConfig } from '@/app/runtime/config'
 import { interfaceScaleFactor } from '@/app/shell/interface-scale'
@@ -40,6 +41,7 @@ import IconButton from '@/components/ui/button/IconButton.vue'
 import VariablesDialog from '@/components/variables/VariablesDialog.vue'
 import splitterTheme from '@/theme/splitter'
 
+import VaultSyncStatusPill from './VaultSyncStatusPill.vue'
 import WorkspacePill from './WorkspacePill.vue'
 
 const showChrome = appRuntimeConfig.showChrome
@@ -61,8 +63,10 @@ const { width: workspaceWidth } = useElementSize(() => {
   return element instanceof HTMLElement ? element : null
 })
 /** The narrowest a sidebar may get at a larger interface size, in rem so it grows with it. */
-const MIN_SIDEBAR_REM = 15
+const MIN_SIDEBAR_REM = 13.5
 const MAX_SCALED_SIDEBAR_PERCENT = 35
+const NARROW_WORKSPACE_PX = 1180
+const NARROW_SIDEBAR_MAX_PERCENT = 23
 // Retain usable fields at larger scales, while leaving at least 30% for the canvas.
 const sidebarMinimum = computed(() =>
   workspaceWidth.value > 0
@@ -70,14 +74,23 @@ const sidebarMinimum = computed(() =>
     : 10
 )
 const sidebarMaximum = computed(() => (interfaceScale.value > 1 ? MAX_SCALED_SIDEBAR_PERCENT : 30))
+const compactWorkspace = computed(
+  () => workspaceWidth.value > 0 && workspaceWidth.value < NARROW_WORKSPACE_PX
+)
 // Constraints may temporarily widen either sidebar without changing the user's preference.
 const preferredLayout = ref(loadEditorLayout())
-const leftSize = computed(() =>
-  clamp(preferredLayout.value[0], sidebarMinimum.value, sidebarMaximum.value)
-)
-const rightSize = computed(() =>
-  clamp(preferredLayout.value[2], sidebarMinimum.value, sidebarMaximum.value)
-)
+const leftSize = computed(() => {
+  const target = compactWorkspace.value
+    ? Math.min(preferredLayout.value[0], NARROW_SIDEBAR_MAX_PERCENT)
+    : preferredLayout.value[0]
+  return clamp(target, sidebarMinimum.value, sidebarMaximum.value)
+})
+const rightSize = computed(() => {
+  const target = compactWorkspace.value
+    ? Math.min(preferredLayout.value[2], NARROW_SIDEBAR_MAX_PERCENT)
+    : preferredLayout.value[2]
+  return clamp(target, sidebarMinimum.value, sidebarMaximum.value)
+})
 let displayedLayout: number[] = []
 let resizing: { sidebar: 0 | 2; startSize: number } | undefined
 /** How far apart two sizes, in percent, still count as one; the splitter rounds sizes finer. */
@@ -268,7 +281,10 @@ const { pending: roomPending } = useRoomActions()
         class="flex flex-col"
       >
         <div class="flex shrink-0 items-center gap-1 border-b border-border px-1.5 py-1.5">
-          <CollabPanel class="min-w-0 flex-1" />
+          <CollabPanel v-if="CLOUD_INCLUDED" class="min-w-0 flex-1" />
+          <div v-else class="flex min-w-0 flex-1 items-center">
+            <VaultSyncStatusPill />
+          </div>
           <PresentButton />
           <IconButton
             :label="

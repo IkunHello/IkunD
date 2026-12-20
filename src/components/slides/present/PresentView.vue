@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useElementSize, useEventListener, useFullscreen } from '@vueuse/core'
+import { useElementSize, useEventListener, useFullscreen, useTimeoutFn } from '@vueuse/core'
 import { noop } from 'es-toolkit/function'
-import { computed, onMounted, onUnmounted, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
 import { slideIslandRoots, type CanvasView, type EditorState } from '@open-pencil/core'
 import { placeSlide } from '@open-pencil/core/present'
@@ -85,10 +85,50 @@ const counter = computed(() =>
 
 const { isFullscreen, enter, exit } = useFullscreen(root)
 let wasFullscreen = false
+/** How long the on-screen presentation HUD remains visible after pointer movement. */
+const CONTROLS_HIDE_DELAY_MS = 3000
+
+const controlsVisible = ref(true)
+const controlsHovered = ref(false)
+const { start: scheduleHideControls, stop: cancelHideControls } = useTimeoutFn(
+  () => {
+    if (!controlsHovered.value) controlsVisible.value = false
+  },
+  CONTROLS_HIDE_DELAY_MS,
+  { immediate: false }
+)
+
+function revealControls() {
+  controlsVisible.value = true
+  cancelHideControls()
+  if (!controlsHovered.value) scheduleHideControls()
+}
+
+function onControlsEnter() {
+  controlsHovered.value = true
+  controlsVisible.value = true
+  cancelHideControls()
+}
+
+function onControlsLeave() {
+  controlsHovered.value = false
+  scheduleHideControls()
+}
+
+const slidePositionLabel = computed(() =>
+  status.value ? `${status.value.index + 1} / ${status.value.slideIds.length}` : ''
+)
+const isFirstSlide = computed(() => (status.value?.index ?? 0) <= 0)
+const isLastSlide = computed(() => {
+  const current = status.value
+  return !current || current.index >= current.slideIds.length - 1
+})
+
 onMounted(() => {
   // A browser may refuse full screen; the deck then fills the window.
   enter().catch(noop)
   root.value?.focus()
+  scheduleHideControls()
 })
 watch(isFullscreen, (full) => {
   if (full) wasFullscreen = true
@@ -152,6 +192,7 @@ function onPointerDown(event: PointerEvent) {
     data-test-id="slides-presentation"
     class="fixed inset-0 z-50 bg-black outline-none"
     @pointerdown="onPointerDown"
+    @pointermove="revealControls"
     @contextmenu.prevent
   >
     <canvas ref="canvas" class="block size-full" />
@@ -162,11 +203,46 @@ function onPointerDown(event: PointerEvent) {
       :placement="placement"
       :revision="0"
     />
-    <button
-      type="button"
-      :aria-label="messages.exitPresentation"
-      class="sr-only"
-      @click="store.stopPresenting()"
-    />
+    <div
+      data-test-id="slides-presentation-controls"
+      class="fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/15 bg-black/75 px-2.5 py-1.5 text-xs text-white shadow-lg backdrop-blur-md transition-opacity duration-200"
+      :class="controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'"
+      @pointerdown.stop
+      @pointerenter="onControlsEnter"
+      @pointerleave="onControlsLeave"
+    >
+      <button
+        type="button"
+        class="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 disabled:cursor-default disabled:opacity-40"
+        :disabled="isFirstSlide"
+        aria-label="上一页"
+        @click="store.presentPrevious()"
+      >
+        <icon-lucide-chevron-left data-direction="reading" class="size-4" />
+      </button>
+      <span class="min-w-12 px-1 text-center text-xs tabular-nums text-white/90">
+        {{ slidePositionLabel }}
+      </span>
+      <button
+        type="button"
+        class="inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 disabled:cursor-default disabled:opacity-40"
+        :disabled="isLastSlide"
+        aria-label="下一页"
+        @click="store.presentNext()"
+      >
+        <icon-lucide-chevron-right data-direction="reading" class="size-4" />
+      </button>
+      <span class="mx-1 h-4 w-px bg-white/20" aria-hidden="true" />
+      <button
+        type="button"
+        data-test-id="slides-exit-presentation"
+        :aria-label="messages.exitPresentation"
+        class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+        @click="store.stopPresenting()"
+      >
+        <icon-lucide-x class="size-3.5" />
+        <span>退出 (Esc)</span>
+      </button>
+    </div>
   </div>
 </template>

@@ -58,7 +58,10 @@ function buildEditorStore(initialGraph?: SceneGraph) {
     shaderRasterizer: createShaderRasterizer(),
     resolveFigmaClipboardImages: IS_TAURI ? resolveFigmaClipboardImages : undefined,
     skipInitialGraphSetup: !!initialGraph,
-    getUserName: () => useCollabIdentity().name.value
+    getUserName: () => {
+      const identity = useCollabIdentity()
+      return identity.hasChosenName.value ? identity.name.value : ''
+    }
   })
   const canvasReadiness = createDeferred<undefined>()
   const io = new IORegistry(BUILTIN_IO_FORMATS)

@@ -7,7 +7,7 @@ import { motionStyles } from '@/theme/motion/styles'
  */
 const toastTheme = {
   slots: {
-    root: 'motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none flex min-h-9 max-w-md items-center gap-2 rounded-lg bg-panel py-1 text-xs text-surface shadow-(--floating-bar-shadow) data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:slide-out-to-top-1 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-top-1 data-[swipe=cancel]:translate-y-0 data-[swipe=cancel]:transition-transform data-[swipe=move]:translate-y-[var(--reka-toast-swipe-move-y)]',
+    root: 'motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none flex min-h-9 max-w-md items-center gap-2 rounded-lg bg-panel py-1 text-xs text-surface shadow-(--floating-bar-shadow) data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:slide-out-to-bottom-1 data-[state=open]:animate-in data-[state=open]:fade-in data-[state=open]:slide-in-from-bottom-1 data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=move]:translate-x-[var(--reka-toast-swipe-move-x)]',
     icon: 'size-3.5 shrink-0',
     content: 'min-w-0 flex-1 py-1',
     message: 'leading-4 select-text',

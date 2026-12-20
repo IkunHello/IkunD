@@ -44,6 +44,7 @@ import AppMenubarRoot from '@/components/ui/menu/AppMenubarRoot.vue'
 import AppShortcutText from '@/components/ui/menu/AppShortcutText.vue'
 import { useMenuUI } from '@/components/ui/menu/menu'
 import MenuScrollArea from '@/components/ui/menu/MenuScrollArea.vue'
+import Tip from '@/components/ui/overlay/Tip.vue'
 import { IS_TAURI } from '@/constants'
 
 const store = useEditorStore()
@@ -120,13 +121,19 @@ function runChosenAction() {
         @blur="commitRename($event)"
         @keydown="rename.onKeydown"
       />
-      <span
-        v-else
-        data-test-id="app-document-name"
-        class="min-w-0 flex-1 cursor-default truncate rounded px-1 py-0.5 text-xs text-surface hover:bg-hover"
-        @dblclick="startRename"
-        >{{ store.state.documentName }}</span
-      >
+      <Tip v-else :label="t.renameDocument" side="bottom">
+        <span
+          data-test-id="app-document-name"
+          class="group flex min-w-0 flex-1 cursor-text items-center gap-1 rounded px-1 py-0.5 text-xs text-surface hover:bg-hover"
+          @dblclick="startRename"
+        >
+          <span class="min-w-0 truncate">{{ store.state.documentName }}</span>
+          <icon-lucide-pencil
+            class="size-2.5 shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100"
+            aria-hidden="true"
+          />
+        </span>
+      </Tip>
       <CloudDocumentStatusHost />
       <CloudReportButton />
       <IconButton
@@ -143,13 +150,8 @@ function runChosenAction() {
       id="editor-file-menu"
       class="absolute inset-s-0 top-full z-30 flex w-full items-center rounded-b-lg border border-border bg-panel px-1 py-1 shadow-lg"
     >
-      <div
-        ref="menubar"
-        class="scrollbar-none min-w-0 flex-1 overflow-x-auto ltr:data-overflow-end:mask-r-from-[calc(100%-2rem)] ltr:data-overflow-start:mask-l-from-[calc(100%-2rem)] rtl:data-overflow-end:mask-l-from-[calc(100%-2rem)] rtl:data-overflow-start:mask-r-from-[calc(100%-2rem)]"
-        :data-overflow-start="overflowStart || undefined"
-        :data-overflow-end="overflowEnd || undefined"
-      >
-        <AppMenubarRoot class="flex w-max items-center gap-0.5">
+      <div ref="menubar" class="min-w-0 flex-1">
+        <AppMenubarRoot class="flex flex-wrap items-center gap-0.5">
           <MenubarMenu v-for="menu in topMenus" :key="menu.label">
             <MenubarTrigger
               v-test-id="`menubar-${menu.label.toLowerCase()}`"

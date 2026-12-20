@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tryOnScopeDispose } from '@vueuse/core'
 import { AlertDialogCancel, DialogClose } from 'reka-ui'
-import { computed, type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import IconActivity from '~icons/lucide/activity'
 import IconBell from '~icons/lucide/bell'
 import IconBlocks from '~icons/lucide/blocks'
@@ -71,8 +71,20 @@ interface SectionItem {
   icon: Component
 }
 
-/** The sidebar's pages, grouped as macOS and VS Code group their settings. */
-const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
+const DEVELOPER_SECTIONS: ReadonlySet<SettingsSection> = new Set([
+  'tools',
+  'skills',
+  'prompts',
+  'mcp'
+])
+const developerExpanded = ref(DEVELOPER_SECTIONS.has(settingsDialogSection.value))
+
+watch(settingsDialogSection, (section) => {
+  if (DEVELOPER_SECTIONS.has(section)) developerExpanded.value = true
+})
+
+/** The sidebar's pages, keeping designer-facing settings concise while folding developer AI tools. */
+const coreGroups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
   {
     label: settings.value.groupApp,
     sections: [
@@ -89,11 +101,7 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
     label: settings.value.groupAI,
     sections: [
       { value: 'ai', label: settings.value.models, icon: IconSparkles },
-      { value: 'tools', label: settings.value.toolAccess, icon: IconSlidersHorizontal },
-      { value: 'skills', label: settings.value.skills, icon: IconBookOpen },
-      { value: 'prompts', label: settings.value.prompts, icon: IconMessageSquareText },
       { value: 'services', label: settings.value.integrations, icon: IconBlocks },
-      { value: 'mcp', label: settings.value.mcp, icon: IconPlug },
       { value: 'usage', label: settings.value.usage, icon: IconChartNoAxesCombined }
     ]
   },
@@ -101,6 +109,18 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
     label: settings.value.groupDataAndPrivacy,
     sections: [{ value: 'diagnostics', label: settings.value.diagnostics, icon: IconActivity }]
   }
+])
+
+const developerSections = computed<SectionItem[]>(() => [
+  { value: 'tools', label: settings.value.toolAccess, icon: IconSlidersHorizontal },
+  { value: 'skills', label: settings.value.skills, icon: IconBookOpen },
+  { value: 'prompts', label: settings.value.prompts, icon: IconMessageSquareText },
+  { value: 'mcp', label: settings.value.mcp, icon: IconPlug }
+])
+
+const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
+  ...coreGroups.value,
+  { label: '开发者选项', sections: developerSections.value }
 ])
 const sections = computed(() => groups.value.flatMap((group) => group.sections))
 const selectGroups = computed(() =>
@@ -169,10 +189,36 @@ function onOpenChange(open: boolean): void {
         />
       </div>
       <AppTabsList v-show="!isMobile" :label="settings.title">
-        <template v-for="group in groups" :key="group.label">
+        <template v-for="group in coreGroups" :key="group.label">
           <AppTabsHeading>{{ group.label }}</AppTabsHeading>
           <AppTabsTrigger
             v-for="section in group.sections"
+            :key="section.value"
+            :value="section.value"
+            :data-test-id="`settings-section-${section.value}`"
+            @click="onTriggerClick(section.value)"
+          >
+            <template #leading><component :is="section.icon" class="size-3.5" /></template>
+            {{ section.label }}
+          </AppTabsTrigger>
+        </template>
+
+        <button
+          type="button"
+          data-test-id="settings-developer-toggle"
+          :aria-expanded="developerExpanded"
+          class="mt-3 flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-2xs font-medium text-muted transition-colors hover:bg-hover hover:text-surface"
+          @click="developerExpanded = !developerExpanded"
+        >
+          <span>开发者与高级选项</span>
+          <icon-lucide-chevron-down
+            class="size-3.5 transition-transform"
+            :class="{ 'rotate-180': developerExpanded }"
+          />
+        </button>
+        <template v-if="developerExpanded">
+          <AppTabsTrigger
+            v-for="section in developerSections"
             :key="section.value"
             :value="section.value"
             :data-test-id="`settings-section-${section.value}`"

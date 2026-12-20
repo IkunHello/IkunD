@@ -33,7 +33,8 @@ IkunD 基于 OpenPencil `0.18.0-beta.1`（Vue 3 + CanvasKit WASM + Taffy WASM + 
 | **M3 闭源发版流水线与官网** | 已完成 | `.github/workflows/release-desktop.yml` 自动构建 macOS/Windows 并发布到公开仓 `IkunHello/IkunD-Releases`；生成独立 IkunD minisign 签名密钥对；静态官网 `website/` + 清单脚本 `tools/release/ikund-desktop/` |
 | **M4 原生阿里云 OSS 驱动** | 已完成 | `desktop/src/oss/mod.rs`（OSS V4 `OSS4-HMAC-SHA256`、`AdditionalHeaders=host`、直连 `.http1_only().no_proxy()`、系统密钥串隔离、`.part` + SHA-256 下载校验） |
 | **v0.18.0-beta.1 ~ beta.3** | 已发布实测 | 在 Apple Silicon macOS Ventura 13.7.8 上完成实机安装、门禁放行、自动更新验证及 `ikunlab.com` 实桶连通性排错 |
-| **v0.18.0-beta.4（最新）** | 已提交打标（`225a71a`） | 落地 **独立数据目录工作区 Vault + OSS v2 自动双向同步 + 全产品 1–4 级界面精简清理**（移除旧 S3 存储、隐私遥测页、Nightly 更新通道、协作名称、上游 P2P 分享按钮、在线字体提供商、上游 Discord/GitHub/Docs 外链；原「未保存的工作」改名「草稿与迁移」） |
+| **v0.18.0-beta.4** | 已发布（`225a71a`） | 落地 **独立数据目录工作区 Vault + OSS v2 自动双向同步 + 全产品 1–4 级界面精简清理**（移除旧 S3 存储、隐私遥测页、Nightly 更新通道、协作名称、上游 P2P 分享按钮、在线字体提供商、上游 Discord/GitHub/Docs 外链；原「未保存的工作」改名「草稿与迁移」） |
+| **v0.18.0-beta.5（最新）** | 已提交打标 | 全平台 **UI/UX 体验三轮精修**：工作区移除二次确认与准确文案、主页合并单一工作区视图与筛选/网格切换、封面按版本实时刷新、浏览器中文字体授权引导、编辑页自动保存/OSS 同步状态胶囊、左上 Logo 返回主页、标签双击与菜单重命名、`+` 新建重置视图、OSS 默认自动同步/RAM 推荐与行内红框校验、幻灯片演示底部退出控制条、去白板英文随机昵称、修复多处 `zh-CN` 错翻与中英混杂、Toast 移至右下角、窄屏画布优化、折叠设置中开发者级 AI 选项 |
 
 ---
 

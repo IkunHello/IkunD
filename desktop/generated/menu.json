@@ -12,6 +12,10 @@
         "label": "New Board"
       },
       {
+        "id": "new-slides",
+        "label": "New Slides"
+      },
+      {
         "id": "new-tab",
         "label": "New Tab",
         "accelerator": "CmdOrCtrl+T"
@@ -32,6 +36,11 @@
       },
       {
         "type": "separator"
+      },
+      {
+        "id": "rename-document",
+        "label": "Rename Document…",
+        "feature": "document"
       },
       {
         "id": "save",
@@ -323,7 +332,7 @@
         "label": "Multiplayer Cursors",
         "accelerator": "CmdOrCtrl+Alt+\\",
         "checkbox": true,
-        "feature": "document"
+        "feature": "cloud-document"
       },
       {
         "id": "view-design-issues",

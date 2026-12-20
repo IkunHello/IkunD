@@ -108,5 +108,7 @@
   "community": "Communauté sur Discord",
   "github": "IkunD sur GitHub",
   "newBoard": "Nouveau tableau blanc",
-  "toggleAIChat": "Basculer le chat IA"
+  "toggleAIChat": "Basculer le chat IA",
+  "newSlides": "Nouvelle présentation",
+  "renameDocument": "Renommer le document…"
 }

@@ -70,8 +70,6 @@ const emit = defineEmits<{
 const ui = sideList()
 const menuUI = menu()
 const t = useMessages('cloud/editor')
-const menuMessages = useMessages('menu')
-const recoveryMessages = useMessages('recovery')
 const settingsMessages = useMessages('settings')
 const isActive = (location: HomeLocation) =>
   active.kind === location.kind && active.id === location.id
@@ -95,15 +93,6 @@ const workspaceLocations = computed(() =>
         >
           <icon-lucide-clock :class="ui.icon()" />
           <span :class="ui.label()">{{ t.homeRecent }}</span>
-        </button>
-        <button
-          type="button"
-          :class="ui.item()"
-          data-test-id="home-sidebar-open-local"
-          @click="emit('openLocalFile')"
-        >
-          <icon-lucide-folder-open :class="ui.icon()" />
-          <span :class="ui.label()">{{ menuMessages.open }}</span>
         </button>
         <button
           type="button"

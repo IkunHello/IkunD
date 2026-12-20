@@ -4,7 +4,6 @@ import {
   activeTab,
   closeTab,
   createDocumentTab,
-  createTab,
   openNewFileTab,
   switchAdjacentTab
 } from '@/app/tabs'
@@ -12,8 +11,9 @@ import {
 /** File and tab actions shared by the browser menu and the desktop menu. */
 export function createTabMenuActions(): Partial<Record<string, () => void>> {
   return {
-    new: () => createTab(),
+    new: () => createDocumentTab('design'),
     'new-board': () => createDocumentTab('board'),
+    'new-slides': () => createDocumentTab('slides'),
     'new-tab': () => openNewFileTab(),
     open: () => void openFileDialog(),
     'open-url': showOpenURLDialog,

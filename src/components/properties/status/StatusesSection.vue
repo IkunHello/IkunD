@@ -12,6 +12,12 @@ import PanelSection from '@/components/ui/panel/PanelSection.vue'
 const store = useEditorStore()
 const messages = useMessages('statuses')
 const states = useSceneComputed(() => store.statusWorkflow().states)
+
+function statusDisplayName(name: string): string {
+  if (name === 'Ready for dev') return messages.value.readyForDev
+  if (name === 'Completed') return messages.value.completed
+  return name
+}
 </script>
 
 <template>
@@ -24,7 +30,7 @@ const states = useSceneComputed(() => store.statusWorkflow().states)
     <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-muted">
       <li v-for="state in states" :key="state.id" class="flex items-center gap-1.5">
         <StatusDot :color="state.color" />
-        {{ state.name }}
+        {{ statusDisplayName(state.name) }}
       </li>
     </ul>
   </PanelSection>

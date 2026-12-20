@@ -6,7 +6,8 @@ import { resolveEditorProfile } from '@open-pencil/core'
 import { isCloudBinding } from '@/app/cloud/integration'
 import { DONATION_URL } from '@/app/donation'
 import { useEditorStore } from '@/app/editor/active-store'
-import { showsDocument } from '@/app/tabs'
+import { getVaultDocumentId } from '@/app/storage/vault/keeper'
+import { activeTab, showsDocument } from '@/app/tabs'
 import { canSelfUpdate } from '@/app/tauri/capabilities'
 import { isTauri } from '@/app/tauri/env'
 
@@ -17,8 +18,15 @@ const store = useEditorStore()
 const available: Record<AppMenuFeature, () => boolean> = {
   // Home and a New file tab hold no document, so they leave out what edits or shows one.
   document: () => showsDocument(),
-  // Cloud and storage documents always save; auto-save is a choice only for a file on disk.
-  'local-file': () => store.hasWritableSource() && !store.getStorageBinding(),
+  // Managed Vault and Cloud documents always auto-save; manual toggle is only for disk files.
+  'local-file': () => {
+    const activeStore = activeTab.value?.store
+    return (
+      store.hasWritableSource() &&
+      !store.getStorageBinding() &&
+      !(activeStore && getVaultDocumentId(activeStore))
+    )
+  },
   // Version history lives on the Cloud server that keeps the document.
   'cloud-document': () => isCloudBinding(store.getStorageBinding()),
   donation: () => DONATION_URL !== null,

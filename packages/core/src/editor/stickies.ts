@@ -43,10 +43,11 @@ export function createStickyActions(ctx: EditorContext, nodes: NodeActions) {
    */
   function createStickyNote(parentId: string, center: Vector): SceneNode {
     const previousSelection = new Set(ctx.state.selectedIds)
+    const author = ctx.getUserName().trim()
     const sticky = createSticky(
       ctx.graph,
       parentId,
-      { author: ctx.getUserName(), color: stickyColor },
+      { author, authorVisible: author.length > 0, color: stickyColor },
       {
         x: Math.round(center.x - STICKY_SIZE / 2),
         y: Math.round(center.y - STICKY_SIZE / 2)

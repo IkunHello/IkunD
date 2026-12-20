@@ -55,7 +55,6 @@ const emit = defineEmits<{
 const ui = homeLocationMenu()
 const menuUI = menu()
 const t = useMessages('cloud/editor')
-const recoveryMessages = useMessages('recovery')
 const current = computed(() => {
   if (active.kind === 'recent') return t.value.homeRecent
   if (active.kind === 'recovery') return '草稿与迁移'

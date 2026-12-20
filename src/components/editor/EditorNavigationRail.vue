@@ -14,22 +14,26 @@ import { resolvedAppTheme } from '@/app/shell/theme'
 import { getLocalCanvasStore } from '@/app/storage/local-store'
 import { pendingSyncCount } from '@/app/storage/sync'
 import { hasLocalPersistenceFailed } from '@/app/storage/sync/local-failure'
+import { createHomeTab } from '@/app/tabs'
 import BrandMark from '@/components/brand/BrandMark.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import IconButton from '@/components/ui/button/IconButton.vue'
 import AppDialog from '@/components/ui/dialog/AppDialog.vue'
+import Tip from '@/components/ui/overlay/Tip.vue'
 
 defineProps<{ panel: 'file' | 'assets' | 'ai' | 'lint' }>()
 const emit = defineEmits<{ select: [panel: 'file' | 'assets' | 'ai' | 'lint'] }>()
 const cloudSite = __OPENPENCIL_CLOUD_SITE__
 const store = useEditorStore()
 const { isMobile } = useViewportKind()
+const files = useMessages('files')
 const menu = useMessages('menu')
 const panels = useMessages('panels')
 const settings = useMessages('settings')
 const variables = useMessages('variables/panel')
 const checks = useMessages('design-check')
 const cloudEditor = useMessages('cloud/editor')
+const workbenchTip = computed(() => '返回工作台')
 const lints = computed(() => resolveEditorProfile(store.state).lint)
 const leaveConfirmOpen = ref(false)
 const exportingLocalCopy = ref(false)
@@ -79,18 +83,28 @@ function select(panel: 'file' | 'assets' | 'ai' | 'lint') {
     :aria-label="panels.layers"
     class="flex w-14 shrink-0 flex-col items-center gap-3 border-e border-border bg-panel py-3"
   >
-    <button
-      v-if="cloudSite"
-      type="button"
-      data-test-id="editor-workbench"
-      class="grid size-11 shrink-0 -my-2 place-items-center rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
-      aria-label="返回工作台"
-      title="返回工作台"
-      @click="requestOpenWorkbench()"
-    >
-      <BrandMark variant="app-icon" :appearance="resolvedAppTheme" class="size-6" decorative />
-    </button>
-    <BrandMark v-else variant="app-icon" :appearance="resolvedAppTheme" class="mb-2 size-6" />
+    <Tip v-if="cloudSite" :label="workbenchTip" side="right">
+      <button
+        type="button"
+        data-test-id="editor-workbench"
+        class="grid size-11 shrink-0 -my-2 cursor-pointer place-items-center rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+        :aria-label="workbenchTip"
+        @click="requestOpenWorkbench()"
+      >
+        <BrandMark variant="app-icon" :appearance="resolvedAppTheme" class="size-6" decorative />
+      </button>
+    </Tip>
+    <Tip v-else :label="files.home" side="right">
+      <button
+        type="button"
+        data-test-id="editor-home-brand"
+        class="grid size-11 shrink-0 -my-2 cursor-pointer place-items-center rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+        :aria-label="files.home"
+        @click="createHomeTab()"
+      >
+        <BrandMark variant="app-icon" :appearance="resolvedAppTheme" class="size-6" decorative />
+      </button>
+    </Tip>
     <button
       type="button"
       :aria-label="menu.file"

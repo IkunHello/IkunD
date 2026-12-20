@@ -8,17 +8,29 @@ import Tip from '@/components/ui/overlay/Tip.vue'
 
 const fonts = useMessages('fonts')
 const expanded = ref(false)
-const { status, retrying, retry, selectAffectedNodes } = useDocumentFontStatus()
+const {
+  status,
+  retrying,
+  retry,
+  selectAffectedNodes,
+  needsLocalCjkAccess,
+  localFontAccess,
+  grantingLocalFonts,
+  grantLocalCjkFonts
+} = useDocumentFontStatus()
 const issues = computed(() => status.value.issues)
+const canGrantLocalFonts = computed(
+  () => localFontAccess.value === 'prompt' || localFontAccess.value === 'denied'
+)
 </script>
 
 <template>
   <div
-    v-if="issues.length > 0"
+    v-if="issues.length > 0 || needsLocalCjkAccess"
     data-test-id="font-status-banner"
     class="border-b border-warning-border bg-warning-bg text-xs text-warning"
   >
-    <div class="flex items-center gap-2 px-3 py-1.5">
+    <div v-if="issues.length > 0" class="flex items-center gap-2 px-3 py-1.5">
       <icon-lucide-triangle-alert class="size-3.5 shrink-0" />
       <button
         type="button"
@@ -56,7 +68,10 @@ const issues = computed(() => status.value.issues)
       </button>
     </div>
 
-    <div v-if="expanded" class="grid gap-1 border-t border-warning-border px-3 py-2">
+    <div
+      v-if="issues.length > 0 && expanded"
+      class="grid gap-1 border-t border-warning-border px-3 py-2"
+    >
       <div
         v-for="issue in issues"
         :key="`${issue.family}:${issue.name}`"
@@ -79,6 +94,32 @@ const issues = computed(() => status.value.issues)
           }}
         </span>
       </div>
+    </div>
+
+    <div
+      v-if="needsLocalCjkAccess"
+      data-test-id="font-status-cjk-banner"
+      class="flex items-center gap-2 px-3 py-1.5"
+      :class="{ 'border-t border-warning-border': issues.length > 0 }"
+    >
+      <icon-lucide-languages class="size-3.5 shrink-0" />
+      <span class="min-w-0 flex-1">
+        {{
+          canGrantLocalFonts
+            ? '检测到中文/CJK 文本，浏览器预览需授权读取本机系统字体以正常显示（桌面客户端自动支持）。'
+            : '当前浏览器不支持读取本机中文字体，画布中文可能显示为方块；建议使用 Chrome / Edge 或 IkunD 桌面客户端。'
+        }}
+      </span>
+      <button
+        v-if="canGrantLocalFonts"
+        type="button"
+        data-test-id="font-status-grant-local"
+        class="shrink-0 rounded px-2 py-0.5 font-medium text-warning-action transition-colors hover:bg-warning/20 disabled:opacity-50"
+        :disabled="grantingLocalFonts"
+        @click="grantLocalCjkFonts"
+      >
+        {{ grantingLocalFonts ? '授权中…' : '授权本机字体' }}
+      </button>
     </div>
   </div>
 </template>

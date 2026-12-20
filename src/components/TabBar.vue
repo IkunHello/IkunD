@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { tv } from 'tailwind-variants'
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 import { useMessages } from '@open-pencil/vue/i18n'
 
@@ -13,7 +13,7 @@ import {
   titleBarStyle,
   windowButtonsShown
 } from '@/app/shell/title-bar'
-import { openNewFileTab, useTabsStore } from '@/app/tabs'
+import { getTabById, openNewFileTab, useTabsStore } from '@/app/tabs'
 import { DOCUMENT_KIND_ICONS } from '@/components/document/kinds'
 import PreparationIndicator from '@/components/preparation/tab/PreparationIndicator.vue'
 import WindowControls from '@/components/shell/WindowControls.vue'
@@ -80,6 +80,35 @@ function onClose(e: MouseEvent, tabId: string) {
   e.stopPropagation()
   void closeTab(tabId)
 }
+
+const renamingTabId = ref<string | null>(null)
+const renameDraft = ref('')
+
+function startTabRename(tab: { id: string; name: string; isHome: boolean; isNewFile: boolean }) {
+  if (tab.isHome || tab.isNewFile) return
+  renamingTabId.value = tab.id
+  renameDraft.value = tab.name
+  void nextTick(() => {
+    const input = scroller.value?.querySelector<HTMLInputElement>(
+      '[data-test-id="tabbar-rename-input"]'
+    )
+    input?.focus()
+    input?.select()
+  })
+}
+
+function cancelTabRename() {
+  renamingTabId.value = null
+  renameDraft.value = ''
+}
+
+function commitTabRename(tabId: string) {
+  if (renamingTabId.value !== tabId) return
+  const next = renameDraft.value.trim()
+  cancelTabRename()
+  if (!next) return
+  getTabById(tabId)?.store.renameDocument(next)
+}
 </script>
 
 <template>
@@ -124,9 +153,23 @@ function onClose(e: MouseEvent, tabId: string) {
               :class="baseStyles.icon()"
             />
             <icon-lucide-file v-else :class="baseStyles.icon()" />
-            <span v-if="!tab.isHome" :class="baseStyles.label()">{{
-              tab.isNewFile ? files.newFile : tab.name
-            }}</span>
+            <input
+              v-if="!tab.isHome && renamingTabId === tab.id"
+              v-model="renameDraft"
+              data-test-id="tabbar-rename-input"
+              class="w-28 rounded border border-accent bg-input px-1 py-0 text-xs text-surface outline-none"
+              @click.stop
+              @dblclick.stop
+              @keydown.stop.enter="commitTabRename(tab.id)"
+              @keydown.stop.escape="cancelTabRename"
+              @blur="commitTabRename(tab.id)"
+            />
+            <span
+              v-else-if="!tab.isHome"
+              :class="baseStyles.label()"
+              @dblclick.stop="startTabRename(tab)"
+              >{{ tab.isNewFile ? files.newFile : tab.name }}</span
+            >
             <Tip v-if="tab.isDirty" :label="files.unsavedChanges" side="bottom">
               <span role="img" :aria-label="files.unsavedChanges" :class="baseStyles.dirtyDot()" />
             </Tip>

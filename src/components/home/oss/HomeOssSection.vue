@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { open as openNativeDialog, save as saveNativeDialog } from '@tauri-apps/plugin-dialog'
-import { useClipboard } from '@vueuse/core'
+import { useClipboard, useTimeoutFn } from '@vueuse/core'
+import { omit } from 'es-toolkit'
 import * as v from 'valibot'
 import { computed, ref, shallowRef } from 'vue'
 
@@ -32,37 +33,56 @@ import {
 } from '@/app/integrations/storage/aliyun-oss/store'
 import { toast } from '@/app/shell/ui'
 import { formatStorageBytes } from '@/app/storage/format-bytes'
-import { syncVaultWithOss } from '@/app/storage/vault/sync'
+import { flushVaultSyncQueue, syncVaultWithOss, vaultSyncState } from '@/app/storage/vault/sync'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import { IS_TAURI } from '@/constants'
 
 const { query = '' } = defineProps<{ query?: string }>()
 
+/** How long the Copy Keyword button shows its copied checkmark state. */
+const COPY_FEEDBACK_MS = 2000
+
 const configured = computed(() => aliyunOssProfile.value !== null)
 const editing = ref(false)
 const busy = ref(false)
 const listLoading = ref(false)
+const keywordCopied = ref(false)
 const items = shallowRef<OssObjectItem[]>([])
 const nextToken = ref<string | null>(null)
 const listError = ref<string | null>(null)
 const testResult = shallowRef<OssTestResult | null>(null)
 
-// Form state matching Plan §3.2 exact field order.
+// Form state: defaults optimized for personal multi-device auto-sync.
 const alias = ref('')
 const region = ref('cn-beijing')
 const bucket = ref('')
 const customDomain = ref('')
 const prefix = ref('')
-const mode = ref<AliyunOssMode>('readonly')
-const authType = ref<AliyunOssAuthType>('sts')
+const mode = ref<AliyunOssMode>('backup')
+const authType = ref<AliyunOssAuthType>('ram')
 const accessKeyId = ref('')
 const accessKeySecret = ref('')
 const securityToken = ref('')
 const stsExpiresAt = ref('')
 const rememberCredentials = ref(true)
 
+type OssFieldKey = 'alias' | 'region' | 'bucket' | 'customDomain'
+const fieldErrors = ref<Partial<Record<OssFieldKey, string>>>({})
+
 const { copy } = useClipboard({ legacy: true })
+const { start: resetCopiedLater, stop: cancelCopiedReset } = useTimeoutFn(
+  () => {
+    keywordCopied.value = false
+  },
+  COPY_FEEDBACK_MS,
+  { immediate: false }
+)
+
+function clearFieldError(field: OssFieldKey): void {
+  if (!fieldErrors.value[field]) return
+  fieldErrors.value = omit(fieldErrors.value, [field])
+}
 
 function clearSecretDrafts(): void {
   accessKeyId.value = ''
@@ -77,16 +97,38 @@ function openConfig(): void {
   bucket.value = current?.bucket ?? ''
   customDomain.value = current?.customDomain ?? ''
   prefix.value = current?.prefix ?? ''
-  mode.value = current?.mode ?? 'readonly'
-  authType.value = current?.authType ?? 'sts'
+  mode.value = current?.mode ?? 'backup'
+  authType.value = current?.authType ?? 'ram'
   stsExpiresAt.value = current?.stsExpiresAt ?? ''
   rememberCredentials.value = current?.rememberCredentials ?? true
   clearSecretDrafts()
+  fieldErrors.value = {}
   testResult.value = null
   editing.value = true
 }
 
+function validateRequiredFields(): Partial<Record<OssFieldKey, string>> {
+  const errors: Partial<Record<OssFieldKey, string>> = {}
+  if (!alias.value.trim()) errors.alias = '请填写仓库别名（例如：个人设计备份）'
+  if (!region.value.trim()) errors.region = '请填写地域（例如：cn-beijing）'
+  if (!bucket.value.trim()) errors.bucket = '请填写私有 Bucket 名称'
+  const domain = customDomain.value.trim()
+  if (!domain) {
+    errors.customDomain = '请填写已绑定 HTTPS 的自定义域名'
+  } else if (!domain.startsWith('https://')) {
+    errors.customDomain = '自定义域名必须以 https:// 开头'
+  }
+  return errors
+}
+
 function buildValidatedProfile(): AliyunOssProfile | null {
+  const inlineErrors = validateRequiredFields()
+  fieldErrors.value = inlineErrors
+  if (Object.keys(inlineErrors).length > 0) {
+    toast.error('请修正表单中标红的必填项。')
+    return null
+  }
+
   const parsed = v.safeParse(aliyunOssProfileSchema, {
     profileId: DEFAULT_OSS_PROFILE_ID,
     alias: alias.value,
@@ -96,11 +138,14 @@ function buildValidatedProfile(): AliyunOssProfile | null {
     prefix: prefix.value,
     mode: mode.value,
     authType: authType.value,
-    stsExpiresAt: authType.value === 'sts' && stsExpiresAt.value.trim() ? stsExpiresAt.value.trim() : undefined,
+    stsExpiresAt:
+      authType.value === 'sts' && stsExpiresAt.value.trim()
+        ? stsExpiresAt.value.trim()
+        : undefined,
     rememberCredentials: rememberCredentials.value
   })
   if (!parsed.success) {
-    toast.error('请完整填写仓库别名、地域、Bucket 名及 HTTPS 自定义域名（以 https:// 开头）。')
+    toast.error('部分配置格式不符合要求，请检查地域、Bucket 名及 HTTPS 域名。')
     return null
   }
   return parsed.output
@@ -108,6 +153,9 @@ function buildValidatedProfile(): AliyunOssProfile | null {
 
 async function copyTutorialKeyword(): Promise<void> {
   await copy(WECHAT_TUTORIAL_KEYWORD)
+  keywordCopied.value = true
+  cancelCopiedReset()
+  resetCopiedLater()
   toast.info(`已复制关键词：${WECHAT_TUTORIAL_KEYWORD}`)
 }
 
@@ -128,6 +176,10 @@ async function persistCredentialsIfEntered(profile: AliyunOssProfile): Promise<v
 async function runTestConnection(): Promise<void> {
   const profile = buildValidatedProfile()
   if (!profile || busy.value) return
+  if (!IS_TAURI) {
+    toast.warning('浏览器预览模式无法直接调用系统安全凭据库测试 OSS，请在桌面客户端中执行连接测试。')
+    return
+  }
   busy.value = true
   testResult.value = null
   try {
@@ -156,7 +208,7 @@ async function saveConfig(): Promise<void> {
       toast.info('已保存 OSS 配置，正在自动同步本地与云端工作区…')
       void syncVaultWithOss()
     } else {
-      toast.info('已保存 OSS 配置。')
+      toast.info('已保存 OSS 配置（桌面端启动后将自动启用同步）。')
     }
   } catch (error) {
     toast.error(`保存配置失败：${errorMessage(error)}`)
@@ -177,9 +229,27 @@ async function disconnectAndClear(): Promise<void> {
     listError.value = null
     testResult.value = null
     editing.value = false
-    toast.info('已断开并清除本机凭据（未删除任何本机或桶内文件）。如不再使用请在阿里云 RAM 控制台吊销授权。')
+    toast.info(
+      '已断开并清除本机凭据（未删除任何本机或桶内文件）。如不再使用请在阿里云 RAM 控制台吊销授权。'
+    )
   } catch (error) {
     toast.error(`断开清除失败：${errorMessage(error)}`)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function syncWorkspaceNow(): Promise<void> {
+  if (!IS_TAURI || !aliyunOssProfile.value || busy.value) return
+  busy.value = true
+  try {
+    await syncVaultWithOss()
+    await flushVaultSyncQueue()
+    if (vaultSyncState.status === 'error' && vaultSyncState.lastError) {
+      toast.error(`工作区同步未完成：${vaultSyncState.lastError}`)
+    } else {
+      toast.info('本地工作区已与私有 OSS 完成双向同步。')
+    }
   } finally {
     busy.value = false
   }
@@ -238,10 +308,11 @@ async function uploadNewVersion(): Promise<void> {
   })
   if (!selected || typeof selected !== 'string') return
   const baseName = selected.split(/[/\\]/).pop() ?? 'design.fig'
-  const docId = baseName
-    .replace(/\.fig$/i, '')
-    .replace(/[^a-zA-Z0-9_-]/g, '_')
-    .slice(0, 48) || `doc-${randomHex(4)}`
+  const docId =
+    baseName
+      .replace(/\.fig$/i, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 48) || `doc-${randomHex(4)}`
 
   busy.value = true
   try {
@@ -270,21 +341,21 @@ const filteredItems = computed(() => {
 
 <template>
   <section data-test-id="home-oss-section">
-    <!-- Unconfigured state: only the Configure OSS entry, no auto-scan or noise -->
+    <!-- Unconfigured state -->
     <div
       v-if="!configured && !editing"
-      class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-xs text-muted"
+      class="rounded-lg border border-dashed border-border px-4 py-10 text-center text-xs text-muted"
     >
-      <p class="text-sm font-medium text-surface">我的 OSS</p>
-      <p class="mt-1">
-        设计稿默认保存在本机。需要跨电脑手动交接时，可连接你自己掌控的私有阿里云 OSS。
+      <p class="text-sm font-semibold text-surface">我的 OSS（自有云盘自动同步）</p>
+      <p class="mx-auto mt-1.5 max-w-lg leading-relaxed">
+        设计稿默认自动实时保存在本机独立工作区。连接你自己掌控的私有阿里云 OSS 后，可开启多电脑自动双向同步与不可变历史版本备份。
       </p>
       <AppButton variant="outline" class="mt-4" data-test-id="home-oss-configure" @click="openConfig">
         配置 OSS
       </AppButton>
     </div>
 
-    <!-- Config wizard matching Plan §3.2 -->
+    <!-- Config wizard -->
     <div
       v-else-if="editing"
       class="rounded-lg border border-border bg-panel p-4"
@@ -301,60 +372,116 @@ const filteredItems = computed(() => {
           可直接配置。云资源、域名和流量费用由阿里云等服务商按实际使用收取。
         </p>
         <div class="mt-2 flex items-center gap-2">
-          <AppButton size="xs" variant="outline" @click="copyTutorialKeyword">复制关键词</AppButton>
+          <AppButton
+            size="xs"
+            variant="outline"
+            data-test-id="oss-copy-keyword"
+            @click="copyTutorialKeyword"
+          >
+            {{ keywordCopied ? '已复制 ✓' : '复制关键词' }}
+          </AppButton>
           <span>仅在本地使用无需购买任何云服务</span>
         </div>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label class="flex flex-col gap-1 text-xs">
-          <span class="font-medium text-surface">仓库别名</span>
-          <AppInput v-model="alias" placeholder="例如：个人设计备份" />
+          <span class="font-medium text-surface">
+            仓库别名 <span class="text-error" aria-hidden="true">*</span>
+          </span>
+          <AppInput
+            v-model="alias"
+            placeholder="例如：个人设计备份"
+            :class="{ 'border-error': fieldErrors.alias }"
+            @update:model-value="clearFieldError('alias')"
+          />
+          <span v-if="fieldErrors.alias" class="text-2xs text-error" role="alert">
+            {{ fieldErrors.alias }}
+          </span>
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
-          <span class="font-medium text-surface">地域 (Region)</span>
-          <AppInput v-model="region" placeholder="例如：cn-beijing" />
+          <span class="font-medium text-surface">
+            地域 (Region) <span class="text-error" aria-hidden="true">*</span>
+          </span>
+          <AppInput
+            v-model="region"
+            placeholder="例如：cn-beijing"
+            :class="{ 'border-error': fieldErrors.region }"
+            @update:model-value="clearFieldError('region')"
+          />
+          <span v-if="fieldErrors.region" class="text-2xs text-error" role="alert">
+            {{ fieldErrors.region }}
+          </span>
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
-          <span class="font-medium text-surface">Bucket 名</span>
-          <AppInput v-model="bucket" placeholder="仅私有 Bucket 名" />
+          <span class="font-medium text-surface">
+            Bucket 名 <span class="text-error" aria-hidden="true">*</span>
+          </span>
+          <AppInput
+            v-model="bucket"
+            placeholder="仅私有 Bucket 名"
+            :class="{ 'border-error': fieldErrors.bucket }"
+            @update:model-value="clearFieldError('bucket')"
+          />
+          <span v-if="fieldErrors.bucket" class="text-2xs text-error" role="alert">
+            {{ fieldErrors.bucket }}
+          </span>
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
-          <span class="font-medium text-surface">HTTPS 自定义域名</span>
-          <AppInput v-model="customDomain" placeholder="https://oss.example.com" />
+          <span class="font-medium text-surface">
+            HTTPS 自定义域名 <span class="text-error" aria-hidden="true">*</span>
+          </span>
+          <AppInput
+            v-model="customDomain"
+            placeholder="https://oss.example.com"
+            :class="{ 'border-error': fieldErrors.customDomain }"
+            @update:model-value="clearFieldError('customDomain')"
+          />
+          <span v-if="fieldErrors.customDomain" class="text-2xs text-error" role="alert">
+            {{ fieldErrors.customDomain }}
+          </span>
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
-          <span class="font-medium text-surface">允许访问的目录前缀</span>
+          <span class="font-medium text-surface">允许访问的目录前缀（可选）</span>
           <AppInput v-model="prefix" placeholder="例如：ikund-designs/" />
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
           <span class="font-medium text-surface">访问模式</span>
           <select
             v-model="mode"
             class="h-8 rounded-md border border-border bg-panel-field px-2 text-xs text-surface"
           >
-            <option value="readonly">只读模式（默认，仅浏览与拉取副本）</option>
-            <option value="backup">可备份模式（允许上传新版本，不删不覆盖）</option>
+            <option value="backup">自动同步与备份模式（推荐，不删不覆盖）</option>
+            <option value="readonly">只读模式（仅浏览与拉取副本，不上传）</option>
           </select>
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
           <span class="font-medium text-surface">授权方式</span>
           <select
             v-model="authType"
             class="h-8 rounded-md border border-border bg-panel-field px-2 text-xs text-surface"
           >
-            <option value="sts">STS 临时凭证（推荐）</option>
-            <option value="ram">专用低权限 RAM AccessKey（禁止主账号 AK）</option>
+            <option value="ram">专用低权限 RAM AccessKey（长期同步推荐，禁止主账号 AK）</option>
+            <option value="sts">STS 临时凭证（短期临时授权）</option>
           </select>
         </label>
+
         <label v-if="authType === 'sts'" class="flex flex-col gap-1 text-xs">
           <span class="font-medium text-surface">STS 过期时间（可选提示）</span>
           <AppInput v-model="stsExpiresAt" placeholder="例如：2026-12-20T12:00:00Z" />
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
           <span class="font-medium text-surface">AccessKey ID</span>
           <AppInput v-model="accessKeyId" autocomplete="off" placeholder="留空则沿用已存凭据" />
         </label>
+
         <label class="flex flex-col gap-1 text-xs">
           <span class="font-medium text-surface">AccessKey Secret</span>
           <AppInput
@@ -364,15 +491,27 @@ const filteredItems = computed(() => {
             placeholder="仅写入系统凭据库，不返回界面"
           />
         </label>
+
         <label v-if="authType === 'sts'" class="flex flex-col gap-1 text-xs sm:col-span-2">
           <span class="font-medium text-surface">Security Token (STS)</span>
-          <AppInput v-model="securityToken" type="password" autocomplete="off" placeholder="STS SecurityToken" />
+          <AppInput
+            v-model="securityToken"
+            type="password"
+            autocomplete="off"
+            placeholder="STS SecurityToken"
+          />
         </label>
       </div>
 
       <label class="mt-3 flex items-center gap-2 text-xs text-muted">
         <input v-model="rememberCredentials" type="checkbox" />
-        <span>记住凭据（保存至系统钥匙串 / Windows 凭据库；关闭则仅本次会话有效）</span>
+        <span>
+          {{
+            IS_TAURI
+              ? '记住凭据（保存至系统钥匙串 / Windows 凭据库；关闭则仅本次会话有效）'
+              : '桌面客户端启用时将加密保存至系统钥匙串 / Windows 凭据库（当前浏览器预览仅保存配置参数）'
+          }}
+        </span>
       </label>
 
       <div v-if="testResult" class="mt-4 rounded-md border border-border bg-canvas p-3 text-xs">
@@ -407,34 +546,70 @@ const filteredItems = computed(() => {
 
     <!-- Connected repository view -->
     <div v-else-if="aliyunOssProfile">
-      <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-semibold">{{ aliyunOssProfile.alias }}</h2>
-            <span class="rounded bg-panel-field px-1.5 py-0.5 text-2xs text-muted">
-              {{ aliyunOssProfile.mode === 'backup' ? '可备份' : '只读' }}
-            </span>
+      <div class="mb-4 rounded-lg border border-border bg-panel p-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold">{{ aliyunOssProfile.alias }}</h2>
+              <span class="rounded bg-accent/10 px-1.5 py-0.5 text-2xs font-medium text-accent">
+                {{ aliyunOssProfile.mode === 'backup' ? '自动双向同步' : '只读模式' }}
+              </span>
+            </div>
+            <p class="mt-0.5 truncate text-xs text-muted">
+              {{ aliyunOssProfile.bucket }} · {{ aliyunOssProfile.region }}
+              <template v-if="aliyunOssProfile.prefix"> · 前缀 {{ aliyunOssProfile.prefix }}</template>
+            </p>
+            <p class="mt-1.5 text-xs text-muted">
+              {{
+                aliyunOssProfile.mode === 'backup'
+                  ? '工作区内的设计稿在编辑停止后将自动上传备份，并在多设备间自动拉取更新；不会删除或覆盖旧版本。'
+                  : '当前为只读模式，可从云端拉取历史副本，不会自动上传本地修改。'
+              }}
+            </p>
           </div>
-          <p class="mt-0.5 truncate text-xs text-muted">
-            {{ aliyunOssProfile.bucket }} · {{ aliyunOssProfile.region }}
-            <template v-if="aliyunOssProfile.prefix"> · 前缀 {{ aliyunOssProfile.prefix }}</template>
+          <div class="flex flex-wrap items-center gap-2">
+            <AppButton
+              v-if="IS_TAURI"
+              size="sm"
+              color="primary"
+              variant="solid"
+              :loading="busy || vaultSyncState.status === 'syncing'"
+              @click="syncWorkspaceNow"
+            >
+              立即同步工作区
+            </AppButton>
+            <AppButton size="sm" variant="outline" @click="openConfig">修改配置</AppButton>
+          </div>
+        </div>
+        <p
+          v-if="vaultSyncState.lastError"
+          class="mt-3 rounded-md border border-error/40 bg-error/5 px-3 py-2 text-xs text-error"
+          role="alert"
+        >
+          最近同步异常：{{ vaultSyncState.lastError }}
+        </p>
+      </div>
+
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-medium text-surface">桶内原始 .fig 对象（高级手动操作）</h3>
+          <p class="mt-0.5 text-xs text-muted">
+            日常创作无需手动上传；如需查看桶内原始历史文件或下载指定版本副本，可在此按前缀刷新。
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <AppButton size="sm" variant="outline" :loading="listLoading" @click="refreshList(false)">
-            刷新目录
+            刷新桶内列表
           </AppButton>
           <AppButton
             v-if="aliyunOssProfile.mode === 'backup'"
             size="sm"
-            color="primary"
-            variant="solid"
+            variant="outline"
             :loading="busy"
             @click="uploadNewVersion"
           >
-            上传新版本
+            手动上传 .fig
           </AppButton>
-          <AppButton size="sm" variant="outline" @click="openConfig">配置</AppButton>
         </div>
       </div>
 
@@ -450,7 +625,7 @@ const filteredItems = computed(() => {
         v-if="filteredItems.length === 0"
         class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-xs text-muted"
       >
-        <p>当前未列出任何 .fig 文件。首次连接不会自动扫描整个桶，请点击上方「刷新目录」按前缀拉取列表。</p>
+        <p>当前未列出任何 .fig 文件。首次连接不会自动扫描整个桶，请点击上方「刷新桶内列表」按前缀拉取。</p>
       </div>
 
       <div v-else class="overflow-hidden rounded-lg border border-border">

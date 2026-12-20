@@ -11,7 +11,7 @@ const settings = useMessages('settings')
 </script>
 
 <template>
-  <ToastProvider swipe-direction="up">
+  <ToastProvider swipe-direction="right">
     <AppToast
       v-for="t in toast.toasts.value"
       :key="t.id"
@@ -31,7 +31,7 @@ const settings = useMessages('settings')
     />
     <ToastViewport
       :label="`${settings.notifications} (F8)`"
-      class="fixed top-2 left-1/2 z-[9999] flex -translate-x-1/2 flex-col items-center gap-1.5"
+      class="fixed bottom-4 inset-e-4 z-[9999] flex flex-col items-end gap-1.5"
     />
   </ToastProvider>
 </template>

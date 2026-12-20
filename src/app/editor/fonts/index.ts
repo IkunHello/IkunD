@@ -6,6 +6,7 @@ import {
   DEFAULT_WEB_FONT_PROVIDER_SETTINGS,
   WEB_FONT_PROVIDER_IDS,
   fontManager,
+  fontResolver,
   prepareGraphFonts,
   type FontFamilyOption,
   type HostFontFamily,
@@ -155,6 +156,7 @@ export function localFontAccessState(): LocalFontAccessState {
 export async function requestLocalFontAccess(): Promise<FontFamilyOption[]> {
   if (isTauri()) return listFamilies()
   await fontManager.requestLocalFontAccess()
+  fontResolver.reset()
   return listFamilies()
 }
 

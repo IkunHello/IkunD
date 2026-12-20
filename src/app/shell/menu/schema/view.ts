@@ -89,7 +89,7 @@ export const VIEW_MENU: AppMenuGroupSchema = {
     },
     {
       id: 'view-multiplayer-cursors',
-      feature: 'document',
+      feature: 'cloud-document',
       label: 'Multiplayer Cursors',
       checkbox: true,
       shortcut: 'Mod+Alt+\\'

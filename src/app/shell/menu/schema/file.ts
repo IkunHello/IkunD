@@ -14,11 +14,13 @@ export const FILE_MENU: AppMenuGroupSchema = {
   items: [
     { id: 'new', label: 'New Design', shortcut: 'Mod+N' },
     { id: 'new-board', label: 'New Board' },
+    { id: 'new-slides', label: 'New Slides' },
     { id: 'new-tab', label: 'New Tab', shortcut: 'Mod+T' },
     { id: 'open', label: 'Open…', shortcut: 'Mod+O' },
     { id: 'open-recent', label: 'Open Recent', target: 'native' },
     { id: 'place', feature: 'document', label: 'Place…' },
     { type: 'separator' },
+    { id: 'rename-document', feature: 'document', label: 'Rename Document…' },
     { id: 'save', feature: 'document', label: 'Save', shortcut: 'Mod+S' },
     { id: 'save-as', feature: 'document', label: 'Save As…', shortcut: 'Mod+Shift+S' },
     {

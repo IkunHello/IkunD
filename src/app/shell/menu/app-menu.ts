@@ -101,7 +101,9 @@ export function useAppMenu() {
   const translatedMenuItemLabels: Partial<Record<string, keyof typeof menu.value>> = {
     new: 'new',
     'new-board': 'newBoard',
+    'new-slides': 'newSlides',
     'new-tab': 'newTab',
+    'rename-document': 'renameDocument',
     open: 'open',
     'open-url': 'openURL',
     place: 'place',
