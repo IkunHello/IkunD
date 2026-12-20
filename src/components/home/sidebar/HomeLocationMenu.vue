@@ -58,7 +58,7 @@ const t = useMessages('cloud/editor')
 const recoveryMessages = useMessages('recovery')
 const current = computed(() => {
   if (active.kind === 'recent') return t.value.homeRecent
-  if (active.kind === 'recovery') return recoveryMessages.value.sectionTitle
+  if (active.kind === 'recovery') return '草稿与迁移'
   if (active.kind === 'shared') return t.value.homeSharedWithYou
   if (active.kind === 'trash') return t.value.homeTrash
   if (active.kind === 'storage') return storage?.label ?? t.value.homeStorage
@@ -103,7 +103,7 @@ const isActive = (location: HomeLocation) =>
           @select="emit('select', { kind: 'recovery', id: 'recovery' })"
         >
           <icon-lucide-history :class="menuUI.icon()" />
-          <span :class="ui.itemLabel()">{{ recoveryMessages.sectionTitle }}</span>
+          <span :class="ui.itemLabel()">草稿与迁移</span>
           <icon-lucide-check
             v-if="isActive({ kind: 'recovery', id: 'recovery' })"
             :class="ui.check()"

@@ -6,23 +6,11 @@ export const CHECK_UPDATES_MENU_ITEM = {
   label: 'Check for Updates…'
 } satisfies AppMenuActionItem
 
-/** The Help menu: documentation, the tour, updates outside macOS, reports and diagnostics, and the community. */
+/** The Help menu: release notes, the tour, updates outside macOS, and local diagnostics. */
 export const HELP_MENU: AppMenuGroupSchema = {
   // Last, where every platform expects it; macOS adds its menu search here (`desktop/src/menu`).
   label: 'Help',
   items: [
-    {
-      id: 'help-docs',
-      label: 'IkunD Documentation',
-      handler: 'shell',
-      palette: { keywords: ['docs', 'guide', 'manual', 'help'] }
-    },
-    {
-      id: 'help-shortcuts',
-      label: 'Keyboard Shortcuts',
-      handler: 'shell',
-      palette: { keywords: ['hotkeys', 'keys', 'shortcuts'] }
-    },
     {
       id: 'help-whats-new',
       label: 'What’s New',
@@ -34,40 +22,14 @@ export const HELP_MENU: AppMenuGroupSchema = {
       ...CHECK_UPDATES_MENU_ITEM,
       feature: 'self-update',
       handler: 'shell',
-      palette: { keywords: ['update', 'upgrade', 'version', 'nightly'] }
+      palette: { keywords: ['update', 'upgrade', 'version'] }
     },
     { type: 'separator' },
-    {
-      id: 'report-problem',
-      label: 'Report a Problem…',
-      handler: 'shell',
-      palette: { keywords: ['bug', 'issue', 'feedback', 'crash', 'support'] }
-    },
     {
       id: 'diagnostics',
       label: 'Diagnostics…',
       handler: 'shell',
       palette: { keywords: ['log', 'report', 'bug', 'problem', 'troubleshoot'] }
-    },
-    { type: 'separator' },
-    {
-      id: 'help-community',
-      label: 'Community on Discord',
-      handler: 'shell',
-      palette: { keywords: ['discord', 'chat', 'community', 'ask'] }
-    },
-    {
-      id: 'help-github',
-      label: 'IkunD on GitHub',
-      handler: 'shell',
-      palette: { keywords: ['github', 'source', 'code', 'repository'] }
-    },
-    {
-      id: 'support-openpencil',
-      feature: 'donation',
-      label: 'Support IkunD…',
-      handler: 'shell',
-      palette: { keywords: ['donate', 'donation', 'sponsor', 'fund', 'tip'] }
     }
   ]
 }

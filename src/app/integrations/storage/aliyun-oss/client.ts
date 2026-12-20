@@ -56,6 +56,28 @@ export interface OssPushResult {
   uploadedAt: string
 }
 
+export interface OssRemoteDocMeta {
+  schemaVersion: number
+  docId: string
+  name: string
+  kind: string
+  updatedAt: string
+  latestVersionId: string
+  latestVersionFile: string
+  sha256: string
+  byteLength: number
+  hasCover: boolean
+}
+
+export interface OssSyncPushResult {
+  docId: string
+  versionId: string
+  versionFile: string
+  sha256: string
+  byteLength: number
+  updatedAt: string
+}
+
 function toRustProfile(profile: AliyunOssProfile) {
   return {
     profileId: profile.profileId,
@@ -164,4 +186,45 @@ export async function ossCancelTransfer(transferId: string): Promise<boolean> {
 export async function ossForgetProfile(profileId: string): Promise<void> {
   assertDesktopRuntime()
   await invoke('oss_forget_profile', { profileId })
+}
+
+export async function ossSyncListDocs(profile: AliyunOssProfile): Promise<OssRemoteDocMeta[]> {
+  assertDesktopRuntime()
+  return invoke<OssRemoteDocMeta[]>('oss_sync_list_docs', {
+    profile: toRustProfile(profile)
+  })
+}
+
+export async function ossSyncPullCover(
+  profile: AliyunOssProfile,
+  docId: string
+): Promise<boolean> {
+  assertDesktopRuntime()
+  return invoke<boolean>('oss_sync_pull_cover', {
+    profile: toRustProfile(profile),
+    docId
+  })
+}
+
+export async function ossSyncPullVersion<T>(
+  profile: AliyunOssProfile,
+  remoteMeta: OssRemoteDocMeta
+): Promise<T> {
+  assertDesktopRuntime()
+  return invoke<T>('oss_sync_pull_version', {
+    profile: toRustProfile(profile),
+    remoteMeta
+  })
+}
+
+export async function ossSyncPushDoc(
+  profile: AliyunOssProfile,
+  docId: string
+): Promise<OssSyncPushResult> {
+  assertDesktopRuntime()
+  return invoke<OssSyncPushResult>('oss_sync_push_doc', {
+    profile: toRustProfile(profile),
+    docId,
+    versionId: randomHex(6)
+  })
 }

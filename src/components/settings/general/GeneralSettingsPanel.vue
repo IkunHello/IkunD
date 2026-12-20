@@ -23,7 +23,6 @@ import { useAppTheme } from '@/app/shell/theme'
 import { WINDOW_FRAME_CHOOSABLE, windowFramePreference } from '@/app/shell/title-bar'
 import CredentialSettingsSection from '@/components/settings/credentials/CredentialSettingsSection.vue'
 import AccentColorPicker from '@/components/settings/general/AccentColorPicker.vue'
-import CollaborationNameSection from '@/components/settings/general/CollaborationNameSection.vue'
 import SupportSettingsSection from '@/components/settings/general/SupportSettingsSection.vue'
 import UpdatesSettingsSection from '@/components/settings/general/UpdatesSettingsSection.vue'
 import SettingsGroup from '@/components/settings/layout/SettingsGroup.vue'
@@ -188,8 +187,6 @@ const interfaceScaleOptions = computed(() => {
         </SettingsRow>
       </SettingsGroup>
     </SettingsSection>
-
-    <CollaborationNameSection />
 
     <SettingsSection>
       <template #title>{{ recovery.settingsTitle }}</template>

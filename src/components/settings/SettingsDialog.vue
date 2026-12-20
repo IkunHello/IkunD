@@ -8,12 +8,10 @@ import IconBlocks from '~icons/lucide/blocks'
 import IconBookOpen from '~icons/lucide/book-open'
 import IconChartNoAxesCombined from '~icons/lucide/chart-no-axes-combined'
 import IconCloud from '~icons/lucide/cloud'
-import IconDatabase from '~icons/lucide/database'
 import IconMessageSquareText from '~icons/lucide/message-square-text'
 import IconPenTool from '~icons/lucide/pen-tool'
 import IconPlug from '~icons/lucide/plug'
 import IconSettings from '~icons/lucide/settings'
-import IconShield from '~icons/lucide/shield'
 import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal'
 import IconSparkles from '~icons/lucide/sparkles'
 import IconType from '~icons/lucide/type'
@@ -41,10 +39,8 @@ import MCPWorkspacePanel from '@/components/settings/mcp/MCPWorkspacePanel.vue'
 import MediaSettingsPanel from '@/components/settings/media/MediaSettingsPanel.vue'
 import ModelsPanel from '@/components/settings/models/ModelsPanel.vue'
 import NotificationSettingsSection from '@/components/settings/notifications/NotificationSettingsSection.vue'
-import PrivacySettingsPanel from '@/components/settings/privacy/PrivacySettingsPanel.vue'
 import PromptsSettingsPanel from '@/components/settings/prompts/PromptsSettingsPanel.vue'
 import SkillsSettingsPanel from '@/components/settings/skills/SkillsSettingsPanel.vue'
-import StorageSettingsPanel from '@/components/settings/storage/StorageSettingsPanel.vue'
 import ToolAccessSettingsPanel from '@/components/settings/tool-access/ToolAccessSettingsPanel.vue'
 import UsageSettingsPanel from '@/components/settings/usage/UsageSettingsPanel.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
@@ -83,7 +79,6 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
       { value: 'general', label: settings.value.general, icon: IconSettings },
       { value: 'editor', label: settings.value.editor, icon: IconPenTool },
       { value: 'fonts', label: settings.value.fonts, icon: IconType },
-      { value: 'storage', label: settings.value.storage, icon: IconDatabase },
       { value: 'notifications', label: settings.value.notifications, icon: IconBell },
       ...(CLOUD_INCLUDED
         ? [{ value: 'cloud' as const, label: settings.value.cloud, icon: IconCloud }]
@@ -104,10 +99,7 @@ const groups = computed<{ label: string; sections: SectionItem[] }[]>(() => [
   },
   {
     label: settings.value.groupDataAndPrivacy,
-    sections: [
-      { value: 'privacy', label: settings.value.privacy, icon: IconShield },
-      { value: 'diagnostics', label: settings.value.diagnostics, icon: IconActivity }
-    ]
+    sections: [{ value: 'diagnostics', label: settings.value.diagnostics, icon: IconActivity }]
   }
 ])
 const sections = computed(() => groups.value.flatMap((group) => group.sections))
@@ -201,9 +193,6 @@ function onOpenChange(open: boolean): void {
       <AppTabsContent value="fonts" as-child>
         <FontSettingsPanel />
       </AppTabsContent>
-      <AppTabsContent value="storage" as-child>
-        <StorageSettingsPanel />
-      </AppTabsContent>
       <AppTabsContent value="notifications" as-child>
         <SettingsPage><NotificationSettingsSection /></SettingsPage>
       </AppTabsContent>
@@ -236,9 +225,6 @@ function onOpenChange(open: boolean): void {
         <SettingsPage>
           <UsageSettingsPanel />
         </SettingsPage>
-      </AppTabsContent>
-      <AppTabsContent value="privacy" as-child>
-        <SettingsPage><PrivacySettingsPanel /></SettingsPage>
       </AppTabsContent>
       <AppTabsContent value="diagnostics" as-child>
         <SettingsPage><DiagnosticsSettingsPanel /></SettingsPage>

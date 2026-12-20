@@ -22,10 +22,6 @@
         "accelerator": "CmdOrCtrl+O"
       },
       {
-        "id": "open-url",
-        "label": "Open from URL…"
-      },
-      {
         "id": "open-recent",
         "label": "Open Recent"
       },
@@ -47,11 +43,6 @@
         "id": "save-as",
         "label": "Save As…",
         "accelerator": "CmdOrCtrl+Shift+S",
-        "feature": "document"
-      },
-      {
-        "id": "save-to",
-        "label": "Save To…",
         "feature": "document"
       },
       {
@@ -732,14 +723,6 @@
     "label": "Help",
     "items": [
       {
-        "id": "help-docs",
-        "label": "OpenPencil Documentation"
-      },
-      {
-        "id": "help-shortcuts",
-        "label": "Keyboard Shortcuts"
-      },
-      {
         "id": "help-whats-new",
         "label": "What’s New"
       },
@@ -756,28 +739,8 @@
         "type": "separator"
       },
       {
-        "id": "report-problem",
-        "label": "Report a Problem…"
-      },
-      {
         "id": "diagnostics",
         "label": "Diagnostics…"
-      },
-      {
-        "type": "separator"
-      },
-      {
-        "id": "help-community",
-        "label": "Community on Discord"
-      },
-      {
-        "id": "help-github",
-        "label": "OpenPencil on GitHub"
-      },
-      {
-        "id": "support-openpencil",
-        "label": "Support OpenPencil…",
-        "feature": "donation"
       }
     ]
   }

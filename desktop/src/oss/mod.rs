@@ -9,6 +9,9 @@
 //! - Downloads write to a `.part` sibling file, verify SHA-256 when metadata provides it, and
 //!   never silently overwrite an existing local file.
 
+use crate::files::vault::{
+    self, VaultDocumentMeta, VaultLock, VaultMetaPatch, VaultWriteInput,
+};
 use hmac::{Hmac, Mac};
 use parking_lot::Mutex;
 use reqwest::redirect::Policy;
@@ -20,7 +23,7 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tauri::State;
+use tauri::{AppHandle, Runtime, State};
 use tokio::sync::oneshot;
 use url::Url;
 
@@ -156,6 +159,33 @@ pub struct OssPullResult {
     pub size: u64,
     pub sha256: String,
     pub verified_against_metadata: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OssRemoteDocMeta {
+    pub schema_version: u32,
+    pub doc_id: String,
+    pub name: String,
+    pub kind: String,
+    pub updated_at: String,
+    pub latest_version_id: String,
+    pub latest_version_file: String,
+    pub sha256: String,
+    pub byte_length: u64,
+    #[serde(default)]
+    pub has_cover: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OssSyncPushResult {
+    pub doc_id: String,
+    pub version_id: String,
+    pub version_file: String,
+    pub sha256: String,
+    pub byte_length: u64,
+    pub updated_at: String,
 }
 
 fn normalize_region(region: &str) -> Result<String, OssError> {
@@ -981,6 +1011,492 @@ pub fn oss_forget_profile(
         }
     }
     Ok(())
+}
+
+async fn oss_get_object_bytes(
+    client: &reqwest::Client,
+    endpoint: &Url,
+    bucket: &str,
+    region: &str,
+    creds: &OssCredentials,
+    object_key: &str,
+) -> Result<Option<(Vec<u8>, Option<String>)>, OssError> {
+    let (date_stamp, iso_date) = format_utc_timestamps(SystemTime::now());
+    let host = endpoint.host_str().unwrap_or_default().to_owned();
+    let mut headers = vec![
+        ("host".to_owned(), host),
+        ("x-oss-content-sha256".to_owned(), "UNSIGNED-PAYLOAD".to_owned()),
+        ("x-oss-date".to_owned(), iso_date.clone()),
+    ];
+    if let Some(token) = &creds.security_token {
+        headers.push(("x-oss-security-token".to_owned(), token.clone()));
+    }
+    let auth = sign_oss_v4(
+        "GET",
+        bucket,
+        region,
+        object_key,
+        &[],
+        &headers,
+        creds,
+        &date_stamp,
+        &iso_date,
+    );
+    let url = format!(
+        "{}/{}",
+        endpoint.as_str().trim_end_matches('/'),
+        oss_uri_encode(object_key, false)
+    );
+    let mut req = client
+        .get(&url)
+        .header("x-oss-content-sha256", "UNSIGNED-PAYLOAD")
+        .header("x-oss-date", &iso_date)
+        .header("Authorization", auth);
+    if let Some(token) = &creds.security_token {
+        req = req.header("x-oss-security-token", token);
+    }
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| OssError::Network(format_reqwest_error(&e)))?;
+    let status = resp.status().as_u16();
+    if status == 404 {
+        return Ok(None);
+    }
+    if status != 200 {
+        return Err(OssError::HttpStatus(status));
+    }
+    if resp.content_length().is_some_and(|len| len > MAX_OSS_OBJECT_BYTES) {
+        return Err(OssError::ObjectTooLarge);
+    }
+    let expected_sha = resp
+        .headers()
+        .get("x-oss-meta-ikund-sha256")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    let bytes = resp
+        .bytes()
+        .await
+        .map_err(|e| OssError::Network(format_reqwest_error(&e)))?;
+    if bytes.len() as u64 > MAX_OSS_OBJECT_BYTES {
+        return Err(OssError::ObjectTooLarge);
+    }
+    Ok(Some((bytes.to_vec(), expected_sha)))
+}
+
+async fn oss_put_object_bytes(
+    client: &reqwest::Client,
+    endpoint: &Url,
+    bucket: &str,
+    region: &str,
+    creds: &OssCredentials,
+    object_key: &str,
+    bytes: Vec<u8>,
+    extra_headers: &[(String, String)],
+    forbid_overwrite: bool,
+) -> Result<(), OssError> {
+    if bytes.len() as u64 > MAX_OSS_OBJECT_BYTES {
+        return Err(OssError::ObjectTooLarge);
+    }
+    let (date_stamp, iso_date) = format_utc_timestamps(SystemTime::now());
+    let host = endpoint.host_str().unwrap_or_default().to_owned();
+    let mut headers = vec![
+        ("host".to_owned(), host),
+        ("x-oss-content-sha256".to_owned(), "UNSIGNED-PAYLOAD".to_owned()),
+        ("x-oss-date".to_owned(), iso_date.clone()),
+    ];
+    if forbid_overwrite {
+        headers.push(("x-oss-forbid-overwrite".to_owned(), "true".to_owned()));
+    }
+    for (k, v) in extra_headers {
+        headers.push((k.to_ascii_lowercase(), v.clone()));
+    }
+    if let Some(token) = &creds.security_token {
+        headers.push(("x-oss-security-token".to_owned(), token.clone()));
+    }
+    let auth = sign_oss_v4(
+        "PUT",
+        bucket,
+        region,
+        object_key,
+        &[],
+        &headers,
+        creds,
+        &date_stamp,
+        &iso_date,
+    );
+    let url = format!(
+        "{}/{}",
+        endpoint.as_str().trim_end_matches('/'),
+        oss_uri_encode(object_key, false)
+    );
+    let mut req = client
+        .put(&url)
+        .header("x-oss-content-sha256", "UNSIGNED-PAYLOAD")
+        .header("x-oss-date", &iso_date)
+        .header("Authorization", auth);
+    if forbid_overwrite {
+        req = req.header("x-oss-forbid-overwrite", "true");
+    }
+    for (k, v) in extra_headers {
+        req = req.header(k.as_str(), v.as_str());
+    }
+    if let Some(token) = &creds.security_token {
+        req = req.header("x-oss-security-token", token);
+    }
+    let resp = req
+        .body(bytes)
+        .send()
+        .await
+        .map_err(|e| OssError::Network(format_reqwest_error(&e)))?;
+    let status = resp.status().as_u16();
+    if status != 200 {
+        return Err(OssError::HttpStatus(status));
+    }
+    Ok(())
+}
+
+fn parse_raw_keys_from_list_xml(xml: &str, normalized_prefix: &str) -> (Vec<String>, Option<String>) {
+    let is_truncated = extract_xml_tag(xml, "IsTruncated").as_deref() == Some("true");
+    let next_token = if is_truncated {
+        extract_xml_tag(xml, "NextContinuationToken")
+    } else {
+        None
+    };
+    let mut keys = Vec::new();
+    let mut rest = xml;
+    while let Some(start) = rest.find("<Contents>") {
+        let after = &rest[start + "<Contents>".len()..];
+        let Some(end) = after.find("</Contents>") else {
+            break;
+        };
+        let block = &after[..end];
+        rest = &after[end + "</Contents>".len()..];
+        if let Some(key) = extract_xml_tag(block, "Key") {
+            if ensure_key_within_prefix(&key, normalized_prefix).is_ok() {
+                keys.push(key);
+            }
+        }
+    }
+    (keys, next_token)
+}
+
+#[tauri::command]
+pub async fn oss_sync_list_docs(
+    state: State<'_, OssRuntimeState>,
+    profile: OssProfileConfig,
+) -> Result<Vec<OssRemoteDocMeta>, OssError> {
+    let endpoint = validate_https_endpoint(&profile.custom_domain)?;
+    let region = normalize_region(&profile.region)?;
+    let bucket = validate_bucket(&profile.bucket)?;
+    let base_prefix = normalize_prefix(&profile.prefix)?;
+    let v2_prefix = format!("{base_prefix}IkunD/v2/docs/");
+    let creds = resolve_credentials(&state, &profile.profile_id)?;
+    let client = build_http_client()?;
+
+    let mut meta_keys = Vec::new();
+    let mut continuation: Option<String> = None;
+    for _ in 0..10 {
+        let (date_stamp, iso_date) = format_utc_timestamps(SystemTime::now());
+        let host = endpoint.host_str().unwrap_or_default().to_owned();
+        let mut query = vec![
+            ("list-type".to_owned(), "2".to_owned()),
+            ("max-keys".to_owned(), "200".to_owned()),
+            ("prefix".to_owned(), v2_prefix.clone()),
+        ];
+        if let Some(token) = &continuation {
+            query.push(("continuation-token".to_owned(), token.clone()));
+        }
+        let mut headers = vec![
+            ("host".to_owned(), host),
+            ("x-oss-content-sha256".to_owned(), "UNSIGNED-PAYLOAD".to_owned()),
+            ("x-oss-date".to_owned(), iso_date.clone()),
+        ];
+        if let Some(token) = &creds.security_token {
+            headers.push(("x-oss-security-token".to_owned(), token.clone()));
+        }
+        let auth = sign_oss_v4(
+            "GET", &bucket, &region, "", &query, &headers, &creds, &date_stamp, &iso_date,
+        );
+        let mut req = client
+            .get(endpoint.as_str())
+            .query(&query)
+            .header("x-oss-content-sha256", "UNSIGNED-PAYLOAD")
+            .header("x-oss-date", &iso_date)
+            .header("Authorization", auth);
+        if let Some(token) = &creds.security_token {
+            req = req.header("x-oss-security-token", token);
+        }
+        let resp = req
+            .send()
+            .await
+            .map_err(|e| OssError::Network(format_reqwest_error(&e)))?;
+        let status = resp.status().as_u16();
+        let body = resp.text().await.unwrap_or_default();
+        if status != 200 {
+            return Err(OssError::HttpStatus(status));
+        }
+        let (keys, next_token) = parse_raw_keys_from_list_xml(&body, &base_prefix);
+        for key in keys {
+            if key.ends_with("/meta.json") {
+                meta_keys.push(key);
+            }
+        }
+        continuation = next_token;
+        if continuation.is_none() {
+            break;
+        }
+    }
+
+    let mut docs = Vec::new();
+    for key in meta_keys {
+        if let Ok(Some((bytes, _))) =
+            oss_get_object_bytes(&client, &endpoint, &bucket, &region, &creds, &key).await
+        {
+            if let Ok(meta) = serde_json::from_slice::<OssRemoteDocMeta>(&bytes) {
+                if vault::validate_doc_id(&meta.doc_id).is_ok() {
+                    docs.push(meta);
+                }
+            }
+        }
+    }
+    docs.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+    Ok(docs)
+}
+
+#[tauri::command]
+pub async fn oss_sync_pull_cover<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, OssRuntimeState>,
+    vault_lock: State<'_, VaultLock>,
+    profile: OssProfileConfig,
+    doc_id: String,
+) -> Result<bool, OssError> {
+    vault::validate_doc_id(&doc_id).map_err(|_| OssError::InvalidObjectKey)?;
+    let endpoint = validate_https_endpoint(&profile.custom_domain)?;
+    let region = normalize_region(&profile.region)?;
+    let bucket = validate_bucket(&profile.bucket)?;
+    let base_prefix = normalize_prefix(&profile.prefix)?;
+    let object_key = format!("{base_prefix}IkunD/v2/docs/{doc_id}/cover.png");
+    ensure_key_within_prefix(&object_key, &base_prefix)?;
+    let creds = resolve_credentials(&state, &profile.profile_id)?;
+    let client = build_http_client()?;
+
+    let Some((bytes, _)) =
+        oss_get_object_bytes(&client, &endpoint, &bucket, &region, &creds, &object_key).await?
+    else {
+        return Ok(false);
+    };
+
+    let root = vault::vault_root(&app).map_err(|e| OssError::Io(e.to_string()))?;
+    let _guard = vault_lock.lock();
+    vault::atomic_write_bytes(&vault::doc_cover_path(&root, &doc_id), &bytes)
+        .map_err(|e| OssError::Io(e.to_string()))?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn oss_sync_pull_version<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, OssRuntimeState>,
+    vault_lock: State<'_, VaultLock>,
+    profile: OssProfileConfig,
+    remote_meta: OssRemoteDocMeta,
+) -> Result<VaultDocumentMeta, OssError> {
+    vault::validate_doc_id(&remote_meta.doc_id).map_err(|_| OssError::InvalidObjectKey)?;
+    validate_key_segments(&remote_meta.latest_version_file)?;
+    let endpoint = validate_https_endpoint(&profile.custom_domain)?;
+    let region = normalize_region(&profile.region)?;
+    let bucket = validate_bucket(&profile.bucket)?;
+    let base_prefix = normalize_prefix(&profile.prefix)?;
+    let version_key = format!(
+        "{base_prefix}IkunD/v2/docs/{}/versions/{}",
+        remote_meta.doc_id, remote_meta.latest_version_file
+    );
+    ensure_key_within_prefix(&version_key, &base_prefix)?;
+    let creds = resolve_credentials(&state, &profile.profile_id)?;
+    let client = build_http_client()?;
+
+    let Some((bytes, header_sha)) =
+        oss_get_object_bytes(&client, &endpoint, &bucket, &region, &creds, &version_key).await?
+    else {
+        return Err(OssError::HttpStatus(404));
+    };
+
+    let actual_sha = sha256_hex(&bytes);
+    if !remote_meta.sha256.is_empty() && actual_sha != remote_meta.sha256 {
+        return Err(OssError::ChecksumMismatch);
+    }
+    if let Some(expected) = header_sha {
+        if !expected.is_empty() && actual_sha != expected {
+            return Err(OssError::ChecksumMismatch);
+        }
+    }
+
+    let cover_bytes = if remote_meta.has_cover {
+        let cover_key = format!("{base_prefix}IkunD/v2/docs/{}/cover.png", remote_meta.doc_id);
+        oss_get_object_bytes(&client, &endpoint, &bucket, &region, &creds, &cover_key)
+            .await
+            .ok()
+            .flatten()
+            .map(|(b, _)| b)
+    } else {
+        None
+    };
+
+    let root = vault::vault_root(&app).map_err(|e| OssError::Io(e.to_string()))?;
+    let _guard = vault_lock.lock();
+    vault::write_in(
+        &root,
+        VaultWriteInput {
+            id: remote_meta.doc_id,
+            name: remote_meta.name,
+            kind: remote_meta.kind,
+            updated_at: remote_meta.updated_at.clone(),
+            fig_bytes: bytes,
+            cover: cover_bytes,
+            sync_status: Some("synced".to_owned()),
+            remote_version_id: Some(remote_meta.latest_version_id),
+            remote_version_file: Some(remote_meta.latest_version_file),
+            remote_sha256: Some(actual_sha),
+            remote_updated_at: Some(remote_meta.updated_at),
+            conflict_of: None,
+        },
+    )
+    .map_err(|e| OssError::Io(e.to_string()))
+}
+
+#[tauri::command]
+pub async fn oss_sync_push_doc<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, OssRuntimeState>,
+    vault_lock: State<'_, VaultLock>,
+    profile: OssProfileConfig,
+    doc_id: String,
+    version_id: String,
+) -> Result<OssSyncPushResult, OssError> {
+    if profile.mode != OssMode::Backup {
+        return Err(OssError::ReadOnlyMode);
+    }
+    vault::validate_doc_id(&doc_id).map_err(|_| OssError::InvalidObjectKey)?;
+    validate_key_segments(&version_id)?;
+    let endpoint = validate_https_endpoint(&profile.custom_domain)?;
+    let region = normalize_region(&profile.region)?;
+    let bucket = validate_bucket(&profile.bucket)?;
+    let base_prefix = normalize_prefix(&profile.prefix)?;
+    let creds = resolve_credentials(&state, &profile.profile_id)?;
+    let client = build_http_client()?;
+
+    let root = vault::vault_root(&app).map_err(|e| OssError::Io(e.to_string()))?;
+    let (doc_data, cover_bytes) = {
+        let _guard = vault_lock.lock();
+        let data = vault::read_in(&root, &doc_id)
+            .map_err(|e| OssError::Io(e.to_string()))?
+            .ok_or_else(|| OssError::Io("Vault document not found".to_owned()))?;
+        let cover = vault::read_cover_in(&root, &doc_id)
+            .map_err(|e| OssError::Io(e.to_string()))?;
+        (data, cover)
+    };
+
+    let (_, iso_date) = format_utc_timestamps(SystemTime::now());
+    let version_file = format!("{iso_date}-{version_id}.fig");
+    let version_key = format!("{base_prefix}IkunD/v2/docs/{doc_id}/versions/{version_file}");
+    ensure_key_within_prefix(&version_key, &base_prefix)?;
+
+    let digest = doc_data.meta.sha256.clone();
+    let byte_length = doc_data.fig_bytes.len() as u64;
+    let version_headers = vec![
+        ("x-oss-meta-ikund-schema".to_owned(), "2".to_owned()),
+        ("x-oss-meta-ikund-sha256".to_owned(), digest.clone()),
+        ("x-oss-meta-ikund-size".to_owned(), byte_length.to_string()),
+    ];
+    oss_put_object_bytes(
+        &client,
+        &endpoint,
+        &bucket,
+        &region,
+        &creds,
+        &version_key,
+        doc_data.fig_bytes,
+        &version_headers,
+        true,
+    )
+    .await?;
+
+    let has_cover = if let Some(cover) = cover_bytes {
+        let cover_key = format!("{base_prefix}IkunD/v2/docs/{doc_id}/cover.png");
+        ensure_key_within_prefix(&cover_key, &base_prefix)?;
+        oss_put_object_bytes(
+            &client,
+            &endpoint,
+            &bucket,
+            &region,
+            &creds,
+            &cover_key,
+            cover,
+            &[],
+            false,
+        )
+        .await
+        .is_ok()
+    } else {
+        false
+    };
+
+    let remote_meta = OssRemoteDocMeta {
+        schema_version: 2,
+        doc_id: doc_id.clone(),
+        name: doc_data.meta.name.clone(),
+        kind: doc_data.meta.kind.clone(),
+        updated_at: doc_data.meta.updated_at.clone(),
+        latest_version_id: version_id.clone(),
+        latest_version_file: version_file.clone(),
+        sha256: digest.clone(),
+        byte_length,
+        has_cover,
+    };
+    let meta_bytes =
+        serde_json::to_vec_pretty(&remote_meta).map_err(|e| OssError::Io(e.to_string()))?;
+    let meta_key = format!("{base_prefix}IkunD/v2/docs/{doc_id}/meta.json");
+    ensure_key_within_prefix(&meta_key, &base_prefix)?;
+    oss_put_object_bytes(
+        &client,
+        &endpoint,
+        &bucket,
+        &region,
+        &creds,
+        &meta_key,
+        meta_bytes,
+        &[],
+        false,
+    )
+    .await?;
+
+    {
+        let _guard = vault_lock.lock();
+        let _ = vault::patch_meta_in(
+            &root,
+            VaultMetaPatch {
+                id: doc_id.clone(),
+                name: None,
+                sync_status: Some("synced".to_owned()),
+                remote_version_id: Some(version_id.clone()),
+                remote_version_file: Some(version_file.clone()),
+                remote_sha256: Some(digest.clone()),
+                remote_updated_at: Some(doc_data.meta.updated_at.clone()),
+                conflict_of: None,
+            },
+        );
+    }
+
+    Ok(OssSyncPushResult {
+        doc_id,
+        version_id,
+        version_file,
+        sha256: digest,
+        byte_length,
+        updated_at: doc_data.meta.updated_at,
+    })
 }
 
 #[cfg(test)]

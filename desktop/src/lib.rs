@@ -140,6 +140,7 @@ pub fn run() {
         .manage(host::HostProcesses::default())
         .manage(files::grants::FileGrants::default())
         .manage(files::recovery::RecoveryLock::default())
+        .manage(files::vault::VaultLock::default())
         .manage(oss::OssRuntimeState::default())
         .manage(host::permission::Permissions::default())
         // A reload starts the editor afresh: the programs the old page started go with it.
@@ -209,6 +210,13 @@ pub fn run() {
             files::recovery::recovery_remove,
             files::recovery::recovery_claim,
             files::recovery::recovery_clear,
+            files::vault::vault_dir,
+            files::vault::vault_list,
+            files::vault::vault_read,
+            files::vault::vault_read_cover,
+            files::vault::vault_write,
+            files::vault::vault_patch_meta,
+            files::vault::vault_remove,
             oss::oss_save_credentials,
             oss::oss_test_connection,
             oss::oss_list_page,
@@ -217,6 +225,10 @@ pub fn run() {
             oss::oss_push_snapshot,
             oss::oss_cancel_transfer,
             oss::oss_forget_profile,
+            oss::oss_sync_list_docs,
+            oss::oss_sync_pull_cover,
+            oss::oss_sync_pull_version,
+            oss::oss_sync_push_doc,
             set_native_menu_features,
             set_native_menu_disabled,
             native_menu_checked,

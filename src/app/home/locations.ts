@@ -2,7 +2,6 @@ import { computed } from 'vue'
 
 import { useHomeCloud } from '@/app/cloud/integration'
 import { recentFilesAvailable } from '@/app/recent-files/preferences'
-import { openSettingsDialog } from '@/app/settings/dialog'
 
 import { homeLocation, homeLocationChosen, type HomeLocation } from './location'
 
@@ -90,7 +89,9 @@ export function useHomeLocations() {
     connect: cloud.connect,
     openAccount: cloud.openAccount,
     newWorkspace: cloud.newWorkspace,
-    storageSettings: () => openSettingsDialog('storage'),
+    storageSettings: () => {
+      homeLocation.value = { kind: 'storage' }
+    },
     signOut: cloud.signOut
   }
 }

@@ -113,7 +113,7 @@ const workspaceLocations = computed(() =>
           @click="emit('select', { kind: 'recovery', id: 'recovery' })"
         >
           <icon-lucide-history :class="ui.icon()" />
-          <span :class="ui.label()">{{ recoveryMessages.sectionTitle }}</span>
+          <span :class="ui.label()">草稿与迁移</span>
           <span v-if="recoverableCount" :class="ui.trailing()">{{ recoverableCount }}</span>
         </button>
       </div>

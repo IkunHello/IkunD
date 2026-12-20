@@ -33,6 +33,8 @@ import {
 } from '@/app/storage/migration/bundle'
 import { createStoredDocument } from '@/app/storage/workspace/create'
 import { createStorageWorkspaceSource } from '@/app/storage/workspace/source'
+import { vaultDocuments } from '@/app/storage/vault/store'
+import { vaultSyncState } from '@/app/storage/vault/sync'
 import { recoverable, refreshRecoverableSnapshots } from '@/app/tabs/recovery'
 import {
   CloudSharedSection,
@@ -47,6 +49,7 @@ import RecoverySection from '@/components/home/recovery/RecoverySection.vue'
 import HomeSearchActions from '@/components/home/search/HomeSearchActions.vue'
 import HomeLocationMenu from '@/components/home/sidebar/HomeLocationMenu.vue'
 import HomeSidebar from '@/components/home/sidebar/HomeSidebar.vue'
+import HomeVaultSection from '@/components/home/vault/HomeVaultSection.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
 
 const emit = defineEmits<{ 'new-document': [kind: DocumentKind] }>()
@@ -145,11 +148,22 @@ const filteredRecoverable = computed(() =>
 )
 // Recent files counts matches before its kind filter, so its kind control stays to switch kinds.
 // OSS view handles its own empty/search feedback.
+const hasMatchingVaultDocs = computed(() => {
+  if (!normalizedQuery.value) return false
+  return (
+    vaultDocuments.value.some((doc) =>
+      doc.name.toLocaleLowerCase(locale.value).includes(normalizedQuery.value)
+    ) ||
+    vaultSyncState.remoteOnlyDocs.some((doc) =>
+      doc.name.toLocaleLowerCase(locale.value).includes(normalizedQuery.value)
+    )
+  )
+})
 const noSearchMatches = computed(() => {
   if (!normalizedQuery.value) return false
   if (places.location.value.kind === 'storage') return false
   if (places.location.value.kind === 'recovery') return filteredRecoverable.value.length === 0
-  if (filteredRecoverable.value.length > 0) return false
+  if (filteredRecoverable.value.length > 0 || hasMatchingVaultDocs.value) return false
   return searchedRecentFiles.value.length === 0
 })
 
@@ -283,6 +297,13 @@ async function onImportBackupFile(event: Event): Promise<void> {
         {{ files.noMatchingFiles({ query: query.trim() }) }}
       </p>
 
+      <HomeVaultSection
+        v-if="!noSearchMatches && places.location.value.kind === 'recent'"
+        :query="normalizedQuery"
+        :kind="kindFilter"
+        :view="view"
+      />
+
       <RecentFilesSection
         v-if="!noSearchMatches && places.location.value.kind === 'recent'"
         v-model:view="view"
@@ -296,8 +317,10 @@ async function onImportBackupFile(event: Event): Promise<void> {
       <section v-if="places.location.value.kind === 'recovery'" data-test-id="home-recovery-page">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div class="min-w-0">
-            <h2 class="text-base font-semibold">{{ recovery.sectionTitle }}</h2>
-            <p class="mt-0.5 text-xs text-muted">{{ recovery.sectionDescription }}</p>
+            <h2 class="text-base font-semibold">草稿与迁移</h2>
+            <p class="mt-0.5 text-xs text-muted">
+              管理未保存的外部文件恢复草稿，或导出/导入旧版草稿备份包。
+            </p>
           </div>
           <div class="flex shrink-0 items-center gap-2">
             <AppButton

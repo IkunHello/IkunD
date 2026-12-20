@@ -32,6 +32,7 @@ import {
 } from '@/app/integrations/storage/aliyun-oss/store'
 import { toast } from '@/app/shell/ui'
 import { formatStorageBytes } from '@/app/storage/format-bytes'
+import { syncVaultWithOss } from '@/app/storage/vault/sync'
 import AppButton from '@/components/ui/button/AppButton.vue'
 import AppInput from '@/components/ui/input/AppInput.vue'
 import { IS_TAURI } from '@/constants'
@@ -151,7 +152,12 @@ async function saveConfig(): Promise<void> {
     saveAliyunOssProfile(profile)
     clearSecretDrafts()
     editing.value = false
-    toast.info('已保存 OSS 配置。首次连接不会自动扫描或上传，可按需点击刷新浏览。')
+    if (IS_TAURI) {
+      toast.info('已保存 OSS 配置，正在自动同步本地与云端工作区…')
+      void syncVaultWithOss()
+    } else {
+      toast.info('已保存 OSS 配置。')
+    }
   } catch (error) {
     toast.error(`保存配置失败：${errorMessage(error)}`)
   } finally {

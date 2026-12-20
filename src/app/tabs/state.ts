@@ -13,6 +13,9 @@ import { createEditorStore } from '@/app/editor/session'
 import type { EditorStore } from '@/app/editor/session'
 import { rememberDocumentView } from '@/app/recent-files'
 import { resolvedAppTheme } from '@/app/shell/theme'
+import { bindStoreToVault, getVaultDocumentId } from '@/app/storage/vault/keeper'
+import { createVaultDocumentId } from '@/app/storage/vault/store'
+import { flushVaultSyncQueue } from '@/app/storage/vault/sync'
 import { forgetOpenedFigCover } from '@/app/tabs/open/cover'
 
 /**
@@ -138,6 +141,7 @@ function newFileTabInFront(): Tab | undefined {
 
 function openEmptyDocumentTab(kind: DocumentKind): Tab {
   const tab = createTab(undefined, emptyDocumentGraph(kind))
+  bindStoreToVault(tab.store, createVaultDocumentId())
   // A deck opens on its first slide, fitted as an opened file is once its canvas has a size.
   if (tab.store.state.focusedSlideId !== null) {
     void tab.store.canvasReady.then(() => fitPageToViewport(tab.store))
@@ -258,6 +262,16 @@ export async function closeTab(tabId: string, unsaved?: 'save' | 'discard'): Pro
     removeTab(closingTab)
     return
   }
+  // Managed Vault documents auto-save silently on close like Figma, then flush OSS sync.
+  if (getVaultDocumentId(closingTab.store)) {
+    if (holdsUnkeptEdits(closingTab.store)) {
+      await closingTab.store.saveFigFile()
+    }
+    void flushVaultSyncQueue()
+    rememberDocumentView(closingTab.store)
+    removeTab(closingTab)
+    return
+  }
   const choice = unsaved
     ? await confirmDocumentClose(closingTab.store, async () => unsaved)
     : await requestDocumentClose(closingTab.store, closingTab.store.state.documentName)
@@ -304,7 +318,13 @@ function documentStores(): EditorStore[] {
 }
 
 export async function prepareForClose(): Promise<boolean> {
-  const closing = await confirmAllDocuments(documentStores)
+  const vaultDirty = documentStores().filter(
+    (store) => getVaultDocumentId(store) && holdsUnkeptEdits(store)
+  )
+  await Promise.all(vaultDirty.map((store) => store.saveFigFile()))
+  void flushVaultSyncQueue()
+  const nonVaultStores = () => documentStores().filter((store) => !getVaultDocumentId(store))
+  const closing = await confirmAllDocuments(nonVaultStores)
   if (closing) documentStores().forEach(rememberDocumentView)
   return closing
 }

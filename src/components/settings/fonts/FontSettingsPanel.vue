@@ -1,15 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { onMounted } from 'vue'
 
-import {
-  DEFAULT_WEB_FONT_PROVIDER_SETTINGS,
-  WEB_FONT_PROVIDER_IDS,
-  WEB_FONT_PROVIDER_LABELS
-} from '@open-pencil/core/text'
-import type { WebFontProviderId } from '@open-pencil/core/text'
 import { useMessages } from '@open-pencil/vue/i18n'
 
-import { DEFAULT_ONLINE_FONTS } from '@/app/editor/fonts'
 import { useFontSettings } from '@/app/settings/fonts/use'
 import { isTauri } from '@/app/tauri/env'
 import SettingsGroup from '@/components/settings/layout/SettingsGroup.vue'
@@ -17,11 +10,9 @@ import SettingsPage from '@/components/settings/layout/SettingsPage.vue'
 import SettingsRow from '@/components/settings/layout/SettingsRow.vue'
 import SettingsSection from '@/components/settings/layout/SettingsSection.vue'
 import AppButton from '@/components/ui/button/AppButton.vue'
-import AppSwitch from '@/components/ui/toggle/AppSwitch.vue'
 
 /**
- * Where text gets its fonts: the system's, online providers', and on desktop the downloaded
- * cache and fallback packs.
+ * Where text gets its fonts: local system fonts, plus desktop font cache management.
  */
 const fonts = useMessages('fonts')
 const common = useMessages('common')
@@ -36,18 +27,10 @@ const {
   cacheUpdatedLabel,
   canRequestLocalFonts,
   status,
-  onlineFontsEnabled,
-  fontProviderSettings,
   clearCache,
-  downloadFallbacks,
   refreshSummary,
-  requestAccess,
-  setFontProviderEnabled,
-  setOnlineFontsEnabled
+  requestAccess
 } = useFontSettings()
-
-const online = computed(() => onlineFontsEnabled.value)
-const providerEnabled = (provider: WebFontProviderId) => fontProviderSettings.value[provider]
 
 onMounted(() => {
   void refreshSummary()
@@ -84,43 +67,6 @@ onMounted(() => {
         </SettingsGroup>
       </SettingsSection>
 
-      <SettingsSection>
-        <template #title>{{ fonts.onlineFontProviders }}</template>
-        <template #description>{{ fonts.downloadMissingWebFonts }}</template>
-        <SettingsGroup>
-          <SettingsRow
-            as="label"
-            :label="fonts.onlineFonts"
-            :modified="online !== DEFAULT_ONLINE_FONTS"
-            :reset-disabled="busyAction !== null"
-            @reset="setOnlineFontsEnabled(DEFAULT_ONLINE_FONTS)"
-          >
-            <AppSwitch
-              :model-value="online"
-              :label="fonts.onlineFonts"
-              :disabled="busyAction !== null"
-              @update:model-value="setOnlineFontsEnabled"
-            />
-          </SettingsRow>
-          <SettingsRow
-            v-for="provider in WEB_FONT_PROVIDER_IDS"
-            :key="provider"
-            as="label"
-            :label="WEB_FONT_PROVIDER_LABELS[provider]"
-            :modified="providerEnabled(provider) !== DEFAULT_WEB_FONT_PROVIDER_SETTINGS[provider]"
-            :reset-disabled="busyAction !== null || !online"
-            @reset="setFontProviderEnabled(provider, DEFAULT_WEB_FONT_PROVIDER_SETTINGS[provider])"
-          >
-            <AppSwitch
-              :model-value="providerEnabled(provider)"
-              :label="WEB_FONT_PROVIDER_LABELS[provider]"
-              :disabled="busyAction !== null || !online"
-              @update:model-value="setFontProviderEnabled(provider, $event)"
-            />
-          </SettingsRow>
-        </SettingsGroup>
-      </SettingsSection>
-
       <SettingsSection v-if="desktop">
         <template #title>{{ fonts.downloadedCache }}</template>
         <SettingsGroup>
@@ -147,20 +93,6 @@ onMounted(() => {
                 {{ fonts.clearCache }}
               </AppButton>
             </span>
-          </SettingsRow>
-          <SettingsRow
-            :label="fonts.fallbackPacks"
-            :description="fonts.downloadFallbackPacksDescription"
-          >
-            <AppButton
-              variant="outline"
-              data-test-id="font-settings-download-fallbacks"
-              :loading="busyAction === 'download'"
-              :disabled="busyAction !== null"
-              @click="downloadFallbacks"
-            >
-              {{ common.download }}
-            </AppButton>
           </SettingsRow>
         </SettingsGroup>
       </SettingsSection>

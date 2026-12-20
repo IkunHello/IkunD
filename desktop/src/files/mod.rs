@@ -6,6 +6,7 @@ pub mod fig;
 pub mod grants;
 pub mod recent;
 pub mod recovery;
+pub mod vault;
 
 /// The pictures and SVG the canvas places, by extension: what Paste reads from a file copy, and
 /// the images a document may name beside itself.
