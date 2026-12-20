@@ -17,7 +17,7 @@ const cloud = computed(() => isCloudBinding(store.getStorageBinding()))
 
 <template>
   <div class="flex w-full items-center justify-end gap-1.5">
-    <CollabAvatarStack />
+    <CollabAvatarStack v-if="CLOUD_INCLUDED || collab.state.inRoom" />
     <VoiceCallControl v-if="collab.state.inRoom" :people="collab.callRows" />
     <div class="flex-1" />
     <CloudShareButton v-if="cloud" />
