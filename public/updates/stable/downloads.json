@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "channel": "stable",
+  "version": "0.18.0-beta.1",
+  "pubDate": "2026-12-19T00:00:00.000Z",
+  "notes": "IkunD 本地桌面公开测试版（Preview），安装后直接进入个人工作台，无需注册登录。",
+  "signingStatus": "公开测试版（Tauri 更新已签名，系统级公证待补齐）",
+  "checksumsUrl": "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/SHA256SUMS.txt",
+  "installers": [
+    {
+      "id": "windows-x64",
+      "platform": "windows",
+      "arch": "x64",
+      "label": "Windows (x64)",
+      "requirement": "Windows 10 / 11 (64-bit)",
+      "fileName": "IkunD_0.18.0-beta.1_x64-setup.exe",
+      "url": "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/IkunD_0.18.0-beta.1_x64-setup.exe",
+      "size": 0,
+      "sha256": "pending-signed-build"
+    },
+    {
+      "id": "macos-arm64",
+      "platform": "macos",
+      "arch": "arm64",
+      "label": "macOS (Apple Silicon)",
+      "requirement": "macOS 13.0+ (M1 / M2 / M3 / M4)",
+      "fileName": "IkunD_0.18.0-beta.1_aarch64.dmg",
+      "url": "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/IkunD_0.18.0-beta.1_aarch64.dmg",
+      "size": 0,
+      "sha256": "pending-signed-build"
+    },
+    {
+      "id": "macos-x64",
+      "platform": "macos",
+      "arch": "x64",
+      "label": "macOS (Intel)",
+      "requirement": "macOS 13.0+ (x86_64)",
+      "fileName": "IkunD_0.18.0-beta.1_x64.dmg",
+      "url": "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/IkunD_0.18.0-beta.1_x64.dmg",
+      "size": 0,
+      "sha256": "pending-signed-build"
+    }
+  ]
+}

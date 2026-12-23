@@ -1,0 +1,16 @@
+{
+  "name": "IkunD",
+  "short_name": "IkunD",
+  "description": "打开就能用的本地优先桌面设计工具，免注册实时自动保存，可选连接自有阿里云 OSS。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060914",
+  "theme_color": "#0066FF",
+  "icons": [
+    {
+      "src": "./brand/ikund.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
