@@ -71,18 +71,18 @@ export function Footer(): ReactNode {
                     alt="IkunD"
                     className="w-6 h-6 rounded"
                   />
-                  <span className="text-lg font-semibold text-foreground">
+                  <span className="text-[17px] font-bold tracking-[-0.02em] text-foreground">
                     IkunD
                   </span>
                 </a>
-                <p className="mt-4 text-sm text-foreground/55 max-w-xs leading-relaxed">
+                <p className="mt-4 text-[13.5px] font-light text-foreground/50 max-w-xs leading-[1.8] tracking-[0.015em]">
                   本地优先桌面设计工具。基于开源项目 OpenPencil（MIT License）构建。
                 </p>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 lg:gap-16">
                 {Object.values(footerLinks).map((section) => (
                   <div key={section.title}>
-                    <h3 className="text-xs font-medium uppercase tracking-wider text-foreground/45 mb-5">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/40 mb-5">
                       {section.title}
                     </h3>
                     <ul className="space-y-3">
@@ -100,7 +100,7 @@ export function Footer(): ReactNode {
                                 ? "noopener noreferrer"
                                 : undefined
                             }
-                            className="text-sm text-foreground/70 hover:text-foreground transition-colors"
+                            className="text-[13.5px] font-normal tracking-[0.015em] text-foreground/65 hover:text-foreground transition-colors"
                           >
                             {link.label}
                           </a>
@@ -119,19 +119,19 @@ export function Footer(): ReactNode {
         <div className="relative w-full max-w-270">
           <div className="pt-8 px-8 sm:px-12">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <p className="text-xs text-foreground/50">
+              <p className="text-xs font-normal tracking-[0.02em] text-foreground/45">
                 © 2026 IkunD Desktop · 零官方账号体系 · 零官方云端代管
               </p>
               <div className="flex flex-wrap gap-6">
                 <a
                   href="#privacy"
-                  className="text-xs text-foreground/55 hover:text-foreground transition-colors"
+                  className="text-xs font-normal tracking-[0.02em] text-foreground/50 hover:text-foreground transition-colors"
                 >
                   隐私承诺
                 </a>
                 <a
                   href="./LICENSE"
-                  className="text-xs text-foreground/55 hover:text-foreground transition-colors"
+                  className="text-xs font-normal tracking-[0.02em] text-foreground/50 hover:text-foreground transition-colors"
                 >
                   OpenPencil MIT License
                 </a>

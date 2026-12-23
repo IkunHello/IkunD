@@ -47,7 +47,7 @@ function ComparisonVisual(): ReactNode {
   return (
     <div className="w-full h-full flex items-end justify-center p-6">
       <div className="w-full max-w-xs">
-        <div className="grid grid-cols-3 text-xs text-muted-foreground pb-2 border-b border-border">
+        <div className="grid grid-cols-3 text-[11px] font-medium tracking-[0.04em] text-foreground/45 pb-2.5 border-b border-border">
           <div>工具形态</div>
           <div className="text-center">工作流</div>
           <div className="text-center">云端成本</div>
@@ -59,18 +59,18 @@ function ComparisonVisual(): ReactNode {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4, delay: i * 0.1, ease }}
-            className={`grid grid-cols-3 py-3 text-xs sm:text-sm ${i < rows.length - 1 ? "border-b border-border" : ""} ${row.highlight ? "" : "text-muted-foreground"}`}
+            className={`grid grid-cols-3 py-3 text-xs sm:text-[13px] tracking-[0.01em] ${i < rows.length - 1 ? "border-b border-border" : ""} ${row.highlight ? "" : "text-foreground/50 font-normal"}`}
           >
             <div className={row.highlight ? "flex items-center gap-2" : ""}>
-              {row.highlight && <div className="w-3 h-3 rounded-full bg-accent" />}
-              <span className={row.highlight ? "text-foreground font-semibold" : ""}>
+              {row.highlight && <div className="w-2.5 h-2.5 rounded-full bg-accent" />}
+              <span className={row.highlight ? "text-foreground font-bold" : ""}>
                 {row.name}
               </span>
             </div>
-            <div className={`text-center ${row.highlight ? "text-accent font-medium" : ""}`}>
+            <div className={`text-center ${row.highlight ? "text-accent font-semibold" : ""}`}>
               {row.mode}
             </div>
-            <div className={`text-center ${row.highlight ? "text-accent font-medium" : ""}`}>
+            <div className={`text-center tabular-nums ${row.highlight ? "text-accent font-semibold" : ""}`}>
               {row.cost}
             </div>
           </motion.div>
@@ -85,8 +85,8 @@ function ChartVisual(): ReactNode {
     <div className="w-full h-full flex items-center justify-center p-8 sm:p-6">
       <div className="relative w-full max-w-xs">
         <div className="mb-3">
-          <div className="text-xs text-muted-foreground">数据安全归属率</div>
-          <div className="text-xl sm:text-2xl font-semibold text-accent">100% 本地可控</div>
+          <div className="text-[11px] font-medium tracking-[0.04em] text-foreground/45">数据安全归属率</div>
+          <div className="text-xl sm:text-2xl font-bold tracking-[-0.02em] text-accent tabular-nums mt-0.5">100% 本地可控</div>
         </div>
         <div className="flex items-end justify-between gap-2 h-24 sm:h-32">
           {[0.38, 0.48, 0.56, 0.62, 0.72, 0.78, 0.84, 0.9, 0.95, 1].map(
@@ -104,8 +104,8 @@ function ChartVisual(): ReactNode {
           )}
         </div>
         <div className="flex items-center justify-between mt-3">
-          <span className="text-xs text-muted-foreground">原子写入 + SHA-256 校验</span>
-          <span className="text-xs text-accent font-medium">零静默覆盖</span>
+          <span className="text-[11px] font-normal tracking-[0.02em] text-foreground/50">原子写入 + SHA-256 校验</span>
+          <span className="text-[11px] font-semibold tracking-[0.02em] text-accent">零静默覆盖</span>
         </div>
       </div>
     </div>
@@ -125,7 +125,7 @@ function CodeVisual(): ReactNode {
 
   return (
     <div className="w-full h-full flex items-center justify-start p-6 overflow-hidden">
-      <pre className="text-xs font-mono leading-relaxed">
+      <pre className="text-xs font-sans tabular-nums leading-[1.75] tracking-[0.01em]">
         <code>
           {codeLines.map((line, i) => (
             <motion.span
@@ -161,14 +161,14 @@ function FeatureCard({ card, index }: { card: FeatureCardItem; index: number }):
         {card.visual === "chart" && <ChartVisual />}
         {card.visual === "code" && <CodeVisual />}
       </div>
-      <div className="flex flex-col p-6">
-        <h3 className="text-lg font-medium font-serif text-foreground">{card.title}</h3>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+      <div className="flex flex-col p-6 sm:p-7">
+        <h3 className="text-[18px] font-semibold leading-[1.4] tracking-[-0.01em] text-foreground">{card.title}</h3>
+        <p className="mt-2.5 text-[14px] font-normal text-foreground/60 leading-[1.85] tracking-[0.01em]">
           {card.description}
         </p>
-        <div className="flex items-center gap-1 mt-4 text-sm font-medium text-foreground/80 group-hover:text-accent transition-colors">
+        <div className="flex items-center gap-1.5 mt-5 text-[13px] font-medium tracking-[0.02em] text-foreground/75 group-hover:text-accent transition-colors">
           了解更多
-          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
         </div>
       </div>
     </motion.a>
@@ -180,16 +180,25 @@ export function FeatureCards(): ReactNode {
     <section id="features" className="relative w-full bg-background py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <div className="flex flex-col items-center text-center mb-16">
+          <motion.span
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, ease }}
+            className="text-xs font-semibold tracking-[0.16em] text-accent/85 mb-3.5"
+          >
+            核心架构
+          </motion.span>
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1, ease }}
-            className="text-3xl sm:text-4xl md:text-5xl font-medium font-serif text-foreground"
+            className="text-3xl sm:text-4xl md:text-[2.75rem] leading-[1.24] tracking-[-0.025em] text-foreground"
           >
-            为本地可控而设计的
+            <span className="font-light text-foreground/80">为本地可控而设计的</span>
             <br />
-            <span className="text-accent">下一代桌面工作流</span>
+            <span className="font-bold text-accent">下一代桌面工作流</span>
           </motion.h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

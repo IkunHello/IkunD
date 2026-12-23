@@ -22,8 +22,8 @@ const capabilities = [
 
 const items: LogoItem[] = capabilities.map((label) => ({
   node: (
-    <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border bg-muted/60 text-xs sm:text-sm font-medium text-foreground/80 whitespace-nowrap">
-      <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+    <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border bg-muted/60 text-xs sm:text-[13px] font-normal tracking-[0.02em] text-foreground/70 whitespace-nowrap">
+      <span className="w-1.5 h-1.5 rounded-full bg-accent/80" />
       {label}
     </span>
   ),
@@ -38,10 +38,10 @@ export function TrustedBy(): ReactNode {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, ease }}
-          className="flex items-center gap-1.5 text-accent mb-3"
+          className="flex items-center gap-1.5 text-accent/90 mb-3.5"
         >
-          <Sparkles className="w-4 h-4" aria-hidden="true" />
-          <span className="text-xs font-medium tracking-wider uppercase">
+          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="text-[11px] font-semibold tracking-[0.16em] uppercase">
             Built for Local Sovereignty
           </span>
         </motion.div>
@@ -50,7 +50,7 @@ export function TrustedBy(): ReactNode {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5, delay: 0.1, ease }}
-          className="text-base sm:text-lg font-serif text-foreground/80 mb-8 text-center px-6"
+          className="text-[15px] sm:text-[18px] font-light text-foreground/65 mb-9 text-center px-6 leading-[1.75] tracking-[0.02em]"
         >
           基于 Rust + Tauri v2 + CanvasKit WASM 打造，把专业设计体验交还给你自己
         </motion.p>

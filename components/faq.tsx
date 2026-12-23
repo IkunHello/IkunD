@@ -75,7 +75,7 @@ function FAQAccordionItem({
         aria-controls={answerId}
         className="w-full flex items-center justify-between py-6 text-left cursor-pointer group"
       >
-        <span className="text-base sm:text-lg font-medium text-foreground pr-8">
+        <span className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.005em] leading-[1.5] text-foreground/90 group-hover:text-foreground transition-colors pr-8">
           {item.question}
         </span>
         <div className="shrink-0 w-6 h-6 flex items-center justify-center">
@@ -102,7 +102,7 @@ function FAQAccordionItem({
             transition={{ duration: 0.3, ease }}
             className="overflow-hidden"
           >
-            <p className="pb-6 text-foreground/65 leading-relaxed max-w-2xl text-sm sm:text-base">
+            <p className="pb-7 text-foreground/60 font-normal leading-[1.9] tracking-[0.015em] max-w-2xl text-[14.5px] sm:text-[15.5px]">
               {item.answer}
             </p>
           </motion.div>
@@ -128,7 +128,7 @@ export function FAQ(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, ease }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-medium font-serif leading-tight text-foreground"
+              className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.24] tracking-[-0.025em] text-foreground"
             >
               常见问题
             </motion.h2>
@@ -137,7 +137,7 @@ export function FAQ(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.1, ease }}
-              className="mt-4 text-foreground/60"
+              className="mt-4 text-[15px] sm:text-[16px] font-light text-foreground/55 leading-[1.8] tracking-[0.015em]"
             >
               关于本地存储、私有阿里云 OSS 同步与公开测试版安装说明。
             </motion.p>
@@ -164,12 +164,12 @@ export function FAQ(): ReactNode {
             transition={{ duration: 0.5, delay: 0.2, ease }}
             className="mt-12 flex flex-col sm:flex-row sm:items-center gap-4"
           >
-            <p className="text-foreground/60">遇到问题或有功能建议？</p>
+            <p className="text-[14px] font-normal text-foreground/55">遇到问题或有功能建议？</p>
             <a
               href={siteConfig.issuesUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-2 text-foreground font-medium hover:opacity-70 transition-opacity"
+              className="group inline-flex items-center gap-2 text-[14px] text-foreground font-semibold tracking-[0.01em] hover:opacity-70 transition-opacity"
             >
               前往 GitHub 反馈
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />

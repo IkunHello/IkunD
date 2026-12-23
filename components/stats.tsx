@@ -95,14 +95,14 @@ export function Stats(): ReactNode {
               transition={{ duration: 0.5, delay: 0.1 * index, ease }}
               className="flex flex-col items-center text-center"
             >
-              <div className="text-4xl sm:text-5xl lg:text-6xl font-medium font-serif tracking-tight text-foreground mb-2">
+              <div className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.03em] leading-none text-foreground mb-3">
                 <AnimatedCounter
                   value={stat.value}
                   suffix={stat.suffix}
                   prefix={stat.prefix ?? ""}
                 />
               </div>
-              <p className="text-sm sm:text-base text-foreground/70">
+              <p className="text-[13px] sm:text-[14px] font-normal tracking-[0.03em] text-foreground/55">
                 {stat.label}
               </p>
             </motion.div>

@@ -279,30 +279,33 @@ export function Hero(): ReactNode {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25, ease }}
-              className="cursor-pointer flex items-center gap-2 pl-4 pr-3 py-1.5 bg-white rounded-full mb-6 hover:bg-white/95 transition-colors"
+              className="cursor-pointer flex items-center gap-2 pl-4 pr-3 py-1.5 bg-white/95 rounded-full mb-7 hover:bg-white transition-colors"
             >
-              <span className="text-xs font-medium text-black">
+              <span className="text-xs font-medium tracking-[0.02em] text-black/85 tabular-nums">
                 公开测试版 v{manifest.version} · Windows &amp; macOS 独立桌面端
               </span>
-              <ChevronRight className="w-3 h-3 text-black/50" />
+              <ChevronRight className="w-3.5 h-3.5 text-black/45" />
             </motion.a>
 
             <motion.h1
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.45, ease }}
-              className="text-4xl sm:text-5xl md:text-6xl font-medium font-serif text-white text-left lg:text-center leading-tight tracking-tight max-w-3xl"
+              className="text-[2.5rem] sm:text-[3.5rem] md:text-[4.25rem] text-white text-left lg:text-center leading-[1.18] tracking-[-0.03em] max-w-4xl"
             >
-              设计稿留在自己手里
-              <br />
-              本地优先的现代设计工具
+              <span className="block font-bold text-white">
+                设计稿留在自己手里
+              </span>
+              <span className="block mt-1.5 font-light text-white/80 tracking-[-0.015em]">
+                本地优先的现代设计工具
+              </span>
             </motion.h1>
 
             <motion.p
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.65, ease }}
-              className="mt-5 text-base sm:text-lg text-white/75 text-left lg:text-center max-w-2xl leading-relaxed"
+              className="mt-6 text-[15px] sm:text-[17px] font-light text-white/65 text-left lg:text-center max-w-2xl leading-[1.85] tracking-[0.015em]"
             >
               免注册、零弹窗实时自动保存到独立数据目录。支持 .fig 设计稿、白板与幻灯片；需要跨电脑同步时，可连接你自己的私有阿里云 OSS。
             </motion.p>
@@ -311,12 +314,12 @@ export function Hero(): ReactNode {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.85, ease }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-10 w-full sm:w-auto"
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mt-10 w-full sm:w-auto"
             >
               <a
                 href={recommendedInstaller ? recommendedInstaller.url : "#download"}
                 rel={recommendedInstaller ? "noopener noreferrer" : undefined}
-                className="cursor-pointer h-12 px-7 text-sm font-semibold bg-white text-black rounded-full hover:bg-white/90 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
+                className="cursor-pointer h-12 px-7 text-[14px] font-semibold tracking-[0.02em] bg-white text-black rounded-full hover:bg-white/90 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 {recommendedInstaller
@@ -325,7 +328,7 @@ export function Hero(): ReactNode {
               </a>
               <a
                 href="#download"
-                className="cursor-pointer h-12 px-6 text-sm font-medium text-white border border-white/25 rounded-full hover:bg-white/10 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
+                className="cursor-pointer h-12 px-6 text-[14px] font-normal tracking-[0.02em] text-white/85 border border-white/25 rounded-full hover:text-white hover:bg-white/10 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 查看全部平台与 SHA-256 校验
               </a>
@@ -335,9 +338,9 @@ export function Hero(): ReactNode {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 1.05, ease }}
-              className="flex items-center gap-2 mt-6 text-xs sm:text-sm text-white/65"
+              className="flex items-center gap-2 mt-7 text-xs sm:text-[13px] font-normal tracking-[0.02em] text-white/50"
             >
-              <Shield className="w-4 h-4 shrink-0 text-blue-300" />
+              <Shield className="w-3.5 h-3.5 shrink-0 text-blue-300/80" />
               下载安装无需关注公众号 · 安装即进个人工作台 · 无账号绑定与云端收费
             </motion.p>
           </div>

@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
   --background: #FAFAF8;
   --foreground: #0a0a0a;
@@ -10,19 +8,9 @@
   --border: #e5e5e5;
   --ring: #0066ff;
   --accent: #0066ff;
-  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
-  --font-serif: "Songti SC", "Noto Serif SC", "STSong", Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.dark {
-  --background: #060914;
-  --foreground: #fafafa;
-  --muted: #0d1324;
-  --muted-foreground: #a3a8b8;
-  --border: #1e273d;
-  --ring: #3b82f6;
-  --accent: #3b82f6;
+  --font-sans: "Noto Sans SC Variable", "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "思源黑体", sans-serif;
+  --font-serif: "Noto Sans SC Variable", "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "思源黑体", sans-serif;
+  --font-mono: "Noto Sans SC Variable", "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "思源黑体", sans-serif;
 }
 
 @theme inline {
@@ -42,10 +30,6 @@ html {
   color-scheme: light;
   scroll-behavior: smooth;
   overflow-x: hidden;
-}
-
-html.dark {
-  color-scheme: dark;
 }
 
 html,
@@ -73,6 +57,10 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+  line-break: strict;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

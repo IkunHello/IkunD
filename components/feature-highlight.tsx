@@ -54,10 +54,10 @@ function WorkspacePreviewCard(): ReactNode {
               <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
             </div>
-            <span className="text-[11px] font-mono text-white/60">
+            <span className="text-[11px] font-normal tracking-[0.02em] text-white/55">
               IkunD · 工作区文件
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-blue-400 font-medium">
+            <span className="inline-flex items-center gap-1 text-[10px] text-blue-400 font-medium tracking-[0.02em]">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
               OSS 已连接
             </span>
@@ -66,8 +66,8 @@ function WorkspacePreviewCard(): ReactNode {
           <div className="bg-background rounded-t-xl p-5 flex-1 border-t border-border">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-xs font-semibold text-foreground">工作区文件</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-xs font-semibold tracking-[0.01em] text-foreground">工作区文件</p>
+                <p className="text-[11px] font-normal text-foreground/45 mt-0.5 tracking-[0.01em]">
                   独立数据目录 · 软件更新不受影响
                 </p>
               </div>
@@ -83,10 +83,10 @@ function WorkspacePreviewCard(): ReactNode {
                   className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-muted/40"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-foreground truncate">
+                    <p className="text-[12.5px] font-semibold tracking-[0.005em] text-foreground truncate">
                       {doc.name}
                     </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                    <p className="text-[11px] font-normal text-foreground/45 mt-0.5 tabular-nums">
                       {doc.meta}
                     </p>
                   </div>
@@ -132,16 +132,25 @@ export function FeatureHighlight(): ReactNode {
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 lg:gap-20 items-stretch">
           <div className="flex flex-col justify-center">
+            <motion.span
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, ease }}
+              className="text-xs font-semibold tracking-[0.16em] text-accent/85 mb-4"
+            >
+              工作区与同步
+            </motion.span>
             <motion.h2
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, ease }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-medium font-serif leading-tight text-foreground"
+              className="text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.24] tracking-[-0.025em] text-foreground"
             >
-              类 Figma 丝滑体验，
+              <span className="font-light text-foreground/80">类 Figma 丝滑体验，</span>
               <br />
-              <span className="text-accent">完全掌控在本地</span>
+              <span className="font-bold text-accent">完全掌控在本地</span>
             </motion.h2>
 
             <motion.p
@@ -149,7 +158,7 @@ export function FeatureHighlight(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.1, ease }}
-              className="mt-6 text-foreground/70 leading-relaxed max-w-lg"
+              className="mt-6 text-[15px] sm:text-[16px] font-light text-foreground/65 leading-[1.85] tracking-[0.015em] max-w-lg"
             >
               既拥有现代云端设计工具「零弹窗实时保存、多电脑随时接续」的顺手体验，又不需要把商业设计资产交给第三方托管。
             </motion.p>
@@ -163,10 +172,10 @@ export function FeatureHighlight(): ReactNode {
             >
               {highlights.map((feature, index) => (
                 <li key={index} className="flex items-start gap-3">
-                  <span className="shrink-0 mt-0.5 text-accent">
+                  <span className="shrink-0 mt-1 text-accent">
                     {feature.icon}
                   </span>
-                  <span className="text-sm sm:text-base text-foreground/80 leading-relaxed">
+                  <span className="text-[14px] sm:text-[15px] font-normal text-foreground/80 leading-[1.8] tracking-[0.01em]">
                     {feature.text}
                   </span>
                 </li>
@@ -178,9 +187,9 @@ export function FeatureHighlight(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.3, ease }}
-              className="mt-10 p-4 rounded-xl border border-border bg-muted/50 max-w-lg"
+              className="mt-10 p-5 rounded-xl border border-border bg-muted/50 max-w-lg"
             >
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              <p className="text-[12.5px] font-normal text-foreground/55 leading-[1.8] tracking-[0.01em]">
                 没有阿里云 OSS？关注公众号，回复【
                 <span className="font-semibold text-foreground">
                   {siteConfig.wechatKeyword}
@@ -190,7 +199,7 @@ export function FeatureHighlight(): ReactNode {
               <button
                 type="button"
                 onClick={copyKeyword}
-                className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-xs font-medium hover:bg-foreground/90 transition-colors cursor-pointer"
+                className="mt-3.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-xs font-semibold tracking-[0.02em] hover:bg-foreground/90 transition-colors cursor-pointer"
               >
                 {copied ? (
                   <>

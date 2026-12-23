@@ -56,10 +56,10 @@ export function Principles(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, ease }}
-              className="flex items-center gap-2 mb-6 text-accent"
+              className="flex items-center gap-2 mb-5 text-accent/90"
             >
-              <Sparkles className="w-4 h-4" />
-              <span className="text-sm font-medium">隐私与网络安全承诺</span>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="text-xs font-semibold tracking-[0.14em]">隐私与网络安全承诺</span>
             </motion.div>
 
             <motion.h2
@@ -67,11 +67,11 @@ export function Principles(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: 0.1, ease }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-medium font-serif leading-tight"
+              className="text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.24] tracking-[-0.025em]"
             >
-              设计资产主权，
+              <span className="font-light text-foreground/80">设计资产主权，</span>
               <br />
-              <span className="text-accent">从第一行代码开始</span>
+              <span className="font-bold text-accent">从第一行代码开始</span>
             </motion.h2>
 
             <motion.blockquote
@@ -79,7 +79,7 @@ export function Principles(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.2, ease }}
-              className="mt-6 pl-4 border-l-2 border-accent text-foreground/80 leading-relaxed max-w-lg text-sm sm:text-base"
+              className="mt-7 pl-5 border-l-2 border-accent/70 text-foreground/70 font-light leading-[1.9] tracking-[0.015em] max-w-lg text-[14.5px] sm:text-[15.5px]"
             >
               使用 IkunD 无需注册。设计稿默认保存在本机独立工作区，只有你主动连接并授权后，才会同步到你自己的阿里云 OSS。IkunD 不代管任何设计稿与 OSS 密钥，不嵌入第三方统计像素，自动检查更新可随时关闭。
             </motion.blockquote>
@@ -90,7 +90,7 @@ export function Principles(): ReactNode {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.3, ease }}
-              className="group inline-flex items-center gap-2 mt-8 px-6 py-3 bg-foreground text-background rounded-full text-sm font-medium w-fit hover:bg-foreground/90 transition-colors"
+              className="group inline-flex items-center gap-2 mt-9 px-6 py-3 bg-foreground text-background rounded-full text-[14px] font-semibold tracking-[0.02em] w-fit hover:bg-foreground/90 transition-colors"
             >
               立即下载体验
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -107,11 +107,11 @@ export function Principles(): ReactNode {
                 transition={{ duration: 0.5, delay: 0.1 * index, ease }}
                 className="aspect-square flex flex-col items-center justify-center bg-background/70 border border-border rounded-sm p-4 text-center"
               >
-                <div className="mb-3 text-accent">{principle.icon}</div>
-                <p className="text-sm font-medium text-foreground">
+                <div className="mb-3.5 text-accent">{principle.icon}</div>
+                <p className="text-[15px] font-semibold tracking-[-0.005em] text-foreground">
                   {principle.label}
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="text-xs font-normal text-foreground/55 leading-[1.65] tracking-[0.015em] mt-1.5">
                   {principle.sub}
                 </p>
               </motion.div>

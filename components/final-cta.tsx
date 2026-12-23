@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { useTheme } from "next-themes";
 import { motion } from "motion/react";
 import * as THREE from "three";
 
@@ -148,8 +147,6 @@ export function FinalCTA(): ReactNode {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const frameIdRef = useRef<number>(0);
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -170,7 +167,7 @@ export function FinalCTA(): ReactNode {
     const uniforms = {
       iTime: { value: 0 },
       iResolution: { value: new THREE.Vector2(width, height) },
-      isDark: { value: isDark ? 1.0 : 0.0 },
+      isDark: { value: 0.0 },
     };
 
     const material = new THREE.ShaderMaterial({
@@ -209,7 +206,7 @@ export function FinalCTA(): ReactNode {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [isDark]);
+  }, []);
 
   return (
     <section className="relative w-full min-h-[24vh] flex items-center justify-center overflow-hidden">
@@ -224,7 +221,7 @@ export function FinalCTA(): ReactNode {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease }}
-          className="text-4xl md:text-5xl max-w-xl mx-auto font-medium font-serif text-foreground leading-tight"
+          className="text-3xl sm:text-5xl md:text-[3.25rem] max-w-2xl mx-auto font-bold text-foreground leading-[1.22] tracking-[-0.03em]"
         >
           把设计稿真正留在自己手里
         </motion.h2>
@@ -238,7 +235,7 @@ export function FinalCTA(): ReactNode {
         >
           <a
             href="#download"
-            className="inline-flex items-center px-8 py-4 bg-foreground text-background rounded-full text-sm font-medium hover:bg-foreground/90 active:scale-[0.97] transition-all duration-150"
+            className="inline-flex items-center px-8 py-4 bg-foreground text-background rounded-full text-[14px] font-semibold tracking-[0.03em] hover:bg-foreground/90 active:scale-[0.97] transition-all duration-150"
           >
             免费下载 IkunD
           </a>

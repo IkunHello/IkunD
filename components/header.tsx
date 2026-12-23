@@ -131,7 +131,7 @@ function DesktopDropdown({
     <div className="relative" onMouseEnter={onOpen} onMouseLeave={onClose}>
       <button
         ref={buttonRef}
-        className="flex items-center gap-1 px-4 py-2 text-sm font-medium text-white/85 hover:text-white transition-colors"
+        className="flex items-center gap-1 px-4 py-2 text-[13.5px] font-normal tracking-[0.02em] text-white/75 hover:text-white transition-colors"
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
@@ -172,10 +172,10 @@ function DesktopDropdown({
                         onClick={onClose}
                         className="block px-4 py-3.5 rounded-xl hover:bg-muted transition-colors"
                       >
-                        <div className="text-sm font-medium text-foreground">
+                        <div className="text-[14px] font-semibold tracking-[0.01em] text-foreground">
                           {item.label}
                         </div>
-                        <div className="text-xs text-muted-foreground mt-0.5">
+                        <div className="text-xs font-normal text-foreground/55 mt-1 leading-[1.65] tracking-[0.01em]">
                           {item.description}
                         </div>
                       </a>
@@ -195,8 +195,8 @@ function DesktopDropdown({
                         </div>
                       </div>
                       <div className="flex flex-col p-4 pt-2">
-                        <h3 className="text-sm font-semibold">{promo.title}</h3>
-                        <p className="text-xs text-foreground/70 mt-1 leading-relaxed">
+                        <h3 className="text-[14px] font-semibold tracking-[0.01em]">{promo.title}</h3>
+                        <p className="text-xs font-normal text-foreground/60 mt-1.5 leading-[1.7] tracking-[0.01em]">
                           {promo.description}
                         </p>
                         <div className="flex justify-start mt-3">
@@ -340,7 +340,7 @@ export function Header(): ReactNode {
               height={24}
               className="w-6 h-6 rounded-full"
             />
-            <span className="text-lg font-semibold tracking-tight text-white">
+            <span className="text-[17px] font-bold tracking-[-0.02em] text-white">
               IkunD
             </span>
           </motion.a>
@@ -367,7 +367,7 @@ export function Header(): ReactNode {
                 <a
                   key={link.label}
                   href={link.href}
-                  className="px-4 py-2 text-sm font-medium tracking-tight text-white/85 hover:text-white transition-colors"
+                  className="px-4 py-2 text-[13.5px] font-normal tracking-[0.02em] text-white/75 hover:text-white transition-colors"
                 >
                   {link.label}
                 </a>
@@ -385,13 +385,13 @@ export function Header(): ReactNode {
               href={siteConfig.releasesUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-2.5 text-sm font-medium tracking-tight text-white border border-white/60 rounded-full hover:bg-white/10 transition-colors"
+              className="px-5 py-2.5 text-[13.5px] font-normal tracking-[0.02em] text-white/85 border border-white/45 rounded-full hover:text-white hover:border-white/70 hover:bg-white/10 transition-colors"
             >
               历史版本
             </a>
             <a
               href="#download"
-              className="px-5 py-2.5 text-sm font-semibold tracking-tight text-black bg-white rounded-full hover:bg-white/90 transition-colors"
+              className="px-5 py-2.5 text-[13.5px] font-semibold tracking-[0.02em] text-black bg-white rounded-full hover:bg-white/90 transition-colors"
             >
               免费下载
             </a>
