@@ -120,7 +120,6 @@ export default defineConfig(async ({ command, mode }) => {
             ? {
                 main: resolve(__dirname, 'index.html'),
                 cloud: resolve(__dirname, 'pages/cloud.html'),
-                landing: resolve(__dirname, 'pages/landing.html'),
                 presenter: resolve(__dirname, 'pages/presenter.html')
               }
             : {
