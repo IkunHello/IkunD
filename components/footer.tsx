@@ -20,7 +20,7 @@ const footerLinks = {
       { label: "首次安装说明", href: "#download" },
       {
         label: "SHA256 校验文件",
-        href: "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/SHA256SUMS.txt",
+        href: "https://dl.ikundata.top/latest/SHA256SUMS.txt",
         external: true,
       },
     ],

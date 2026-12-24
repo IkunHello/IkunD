@@ -28,8 +28,7 @@ export const FALLBACK_MANIFEST: DownloadsManifest = {
   pubDate: "2026-12-19T14:41:54Z",
   notes: "IkunD 本地桌面公开测试版（Preview），安装后直接进入个人工作台，无需注册登录。",
   signingStatus: "公开测试版（Tauri 自动更新已启用 minisign 签名校验）",
-  checksumsUrl:
-    "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/SHA256SUMS.txt",
+  checksumsUrl: "https://dl.ikundata.top/latest/SHA256SUMS.txt",
   installers: [
     {
       id: "windows-x64",
@@ -38,9 +37,10 @@ export const FALLBACK_MANIFEST: DownloadsManifest = {
       label: "Windows (x64)",
       requirement: "Windows 10 / 11 (64-bit)",
       fileName: "IkunD_0.18.0-beta.2_x64-setup.exe",
-      url: "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/IkunD_0.18.0-beta.2_x64-setup.exe",
-      size: 0,
-      sha256: "查看 SHA256SUMS.txt",
+      url: "https://dl.ikundata.top/latest/IkunD_0.18.0-beta.2_x64-setup.exe",
+      size: 21325986,
+      sha256:
+        "3e6a08a6ed8844ef293f463083f7360b057ad2789b2b39b102d85db04aa6349a",
     },
     {
       id: "macos-arm64",
@@ -49,9 +49,10 @@ export const FALLBACK_MANIFEST: DownloadsManifest = {
       label: "macOS (Apple Silicon)",
       requirement: "macOS 13.3+ (M1 / M2 / M3 / M4)",
       fileName: "IkunD_0.18.0-beta.2_aarch64.dmg",
-      url: "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/IkunD_0.18.0-beta.2_aarch64.dmg",
-      size: 0,
-      sha256: "查看 SHA256SUMS.txt",
+      url: "https://dl.ikundata.top/latest/IkunD_0.18.0-beta.2_aarch64.dmg",
+      size: 24056484,
+      sha256:
+        "511bcb75a74e1994993f25420f6d7c4bced67f5da1ac6780e5682dce91f52444",
     },
     {
       id: "macos-x64",
@@ -60,9 +61,10 @@ export const FALLBACK_MANIFEST: DownloadsManifest = {
       label: "macOS (Intel)",
       requirement: "macOS 13.3+ (Intel x86_64)",
       fileName: "IkunD_0.18.0-beta.2_x64.dmg",
-      url: "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/IkunD_0.18.0-beta.2_x64.dmg",
-      size: 0,
-      sha256: "查看 SHA256SUMS.txt",
+      url: "https://dl.ikundata.top/latest/IkunD_0.18.0-beta.2_x64.dmg",
+      size: 24382127,
+      sha256:
+        "f0ef0d964c22bddc92b1a6c07d4d417f24d980159efb6cad402a3c474afdeb78",
     },
   ],
 };
