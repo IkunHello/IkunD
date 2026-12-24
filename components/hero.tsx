@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Download, Shield } from "lucide-react";
+import { Download } from "lucide-react";
 import { motion } from "motion/react";
 import * as THREE from "three";
 import { useCommunityModal } from "@/components/community-modal";
@@ -311,7 +311,7 @@ export function Hero(): ReactNode {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.65, ease }}
-              className="mt-6 text-[15px] sm:text-[17px] font-light text-white/65 text-left lg:text-center max-w-2xl leading-[1.85] tracking-[0.015em]"
+              className="-mt-2 text-[17px] sm:text-[19px] font-light text-white/70 text-left lg:text-center max-w-3xl leading-[1.85] tracking-[0.015em]"
             >
               软件永久免费，完全自由开放的AI生态，功能齐全并持续自动更新，简单云端部署便于多设备使用，无缝衔接Figma等工具。
             </motion.p>
@@ -341,16 +341,6 @@ export function Hero(): ReactNode {
                 官方使用教程
               </button>
             </motion.div>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 1.05, ease }}
-              className="flex items-center gap-2 mt-7 text-xs sm:text-[13px] font-normal tracking-[0.02em] text-white/50"
-            >
-              <Shield className="w-3.5 h-3.5 shrink-0 text-blue-300/80" />
-              关注公众号【AI Building】回复“IkunD”，即可加入社群并获取网盘安装包
-            </motion.p>
           </div>
         </motion.div>
       </div>
