@@ -1,19 +1,16 @@
-import { FAQ } from "@/components/faq";
-import { FeatureCards } from "@/components/feature-cards";
-import { FeatureHighlight } from "@/components/feature-highlight";
-import { FinalCTA } from "@/components/final-cta";
 import { Footer } from "@/components/footer";
 import { Hero } from "@/components/hero";
-import { Pricing } from "@/components/pricing";
-import { Principles } from "@/components/principles";
-import { Stats } from "@/components/stats";
-import { TrustedBy } from "@/components/trusted-by";
+import { SectionAiMcp } from "@/components/section-ai-mcp";
+import { SectionDesign } from "@/components/section-design";
+import { SectionDownload } from "@/components/section-download";
+import { SectionFigma } from "@/components/section-figma";
+import { SectionStorage } from "@/components/section-storage";
 import { createMetadata, siteConfig } from "@/lib/metadata";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = createMetadata({
-  title: `${siteConfig.name} · 专业设计，无限自由`,
+  title: `${siteConfig.name} - 免费在线设计工具`,
   description: siteConfig.description,
   path: "/",
 });
@@ -23,14 +20,11 @@ export default function HomePage(): ReactNode {
     <>
       <main id="main-content" className="flex-1">
         <Hero />
-        <TrustedBy />
-        <FeatureCards />
-        <FeatureHighlight />
-        <Principles />
-        <Stats />
-        <Pricing />
-        <FAQ />
-        <FinalCTA />
+        <SectionDesign />
+        <SectionFigma />
+        <SectionAiMcp />
+        <SectionStorage />
+        <SectionDownload />
       </main>
       <Footer />
     </>

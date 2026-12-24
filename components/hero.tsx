@@ -289,7 +289,7 @@ export function Hero(): ReactNode {
               transition={{ duration: 0.6, delay: 0.65, ease }}
               className="mt-6 text-[15px] sm:text-[17px] font-light text-white/65 text-left lg:text-center max-w-2xl leading-[1.85] tracking-[0.015em]"
             >
-              永久免费，开放的AI生态，功能齐全且自动更新，简单配置即可云端部署，无缝衔接其他同类在线工具。联系我们进入大规模Ai设计师交流社群吧
+              软件永久免费，完全自由开放的AI生态，功能齐全并持续自动更新，简单云端部署便于多设备使用，无缝衔接Figma等工具。
             </motion.p>
 
             <motion.div
@@ -323,7 +323,7 @@ export function Hero(): ReactNode {
               className="flex items-center gap-2 mt-7 text-xs sm:text-[13px] font-normal tracking-[0.02em] text-white/50"
             >
               <Shield className="w-3.5 h-3.5 shrink-0 text-blue-300/80" />
-              下载安装无需关注公众号 · 安装即进个人工作台 · 无账号绑定与云端收费
+              关注公众号【AI Building】回复“IkunD”，即可加入社群并获取网盘安装包
             </motion.p>
           </div>
         </motion.div>
