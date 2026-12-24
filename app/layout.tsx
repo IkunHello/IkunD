@@ -1,4 +1,3 @@
-import "@fontsource-variable/noto-sans-sc";
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
 import { SkipToContent } from "@/components/skip-to-content";

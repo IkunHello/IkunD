@@ -8,9 +8,9 @@
   --border: #e5e5e5;
   --ring: #2563EB;
   --accent: #2563EB;
-  --font-sans: "Noto Sans SC Variable", "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "思源黑体", sans-serif;
-  --font-serif: "Noto Sans SC Variable", "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "思源黑体", sans-serif;
-  --font-mono: "Noto Sans SC Variable", "Source Han Sans SC", "Source Han Sans CN", "Noto Sans SC", "思源黑体", sans-serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Microsoft YaHei", monospace;
 }
 
 @theme inline {
