@@ -102,8 +102,8 @@ export function CommunityModalProvider({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+              transition={{ duration: 0.22 }}
+              className="fixed inset-0 bg-black/55 backdrop-blur-md"
               onClick={closeModal}
               aria-hidden="true"
             />
@@ -126,16 +126,18 @@ export function CommunityModalProvider({
 
               <div className="pr-8">
                 <p className="text-xs font-semibold tracking-[0.12em] text-accent">
-                  设计师交流社群
+                  官方使用教程
                 </p>
                 <h2
                   id="community-modal-title"
                   className="mt-2 text-xl sm:text-2xl font-bold tracking-[-0.02em] text-foreground"
                 >
-                  和设计师一起打磨 IkunD
+                  扫码关注公众号，查看完整教程
                 </h2>
                 <p className="mt-2.5 text-[14px] text-foreground/65 leading-[1.75]">
-                  获取每周更新、设计教程和内测消息，也可以把你希望改进的地方直接告诉我们。
+                  微信扫码关注公众号【{siteConfig.wechatName}】，回复「
+                  {siteConfig.communityKeyword}
+                  」即可查看官方使用教程、云端部署指南与设计师社群入口。
                 </p>
               </div>
 
@@ -176,7 +178,7 @@ export function CommunityModalProvider({
                   <span className="text-accent font-semibold">
                     {siteConfig.communityKeyword}
                   </span>
-                  」。
+                  」查看教程。
                 </p>
               </div>
 
@@ -194,7 +196,7 @@ export function CommunityModalProvider({
                   ) : (
                     <>
                       <Copy className="w-4 h-4" />
-                      复制入群关键词
+                      复制回复词：{siteConfig.communityKeyword}
                     </>
                   )}
                 </button>

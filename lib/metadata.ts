@@ -10,10 +10,10 @@ export const siteConfig = {
   communityKeyword: "IkunD",
   cloudTutorialKeyword: "IkunD免费云部署",
   /** 上线前将真实二维码放至 public/brand/wechat-qr.png 后改为 "./brand/wechat-qr.png" */
-  wechatQrSrc: null as string | null,
+  wechatQrSrc: "./brand/wechat-qr.jpg" as string | null,
   /** 上线前替换为你的 B 站主页链接，并将二维码放至 public/brand/bilibili-qr.png */
-  bilibiliUrl: "https://space.bilibili.com/",
-  bilibiliQrSrc: null as string | null,
+  bilibiliUrl: "https://space.bilibili.com/364418045",
+  bilibiliQrSrc: "./brand/bilibili-qr.png" as string | null,
   keywords: [
     "IkunD",
     "免费在线设计工具",

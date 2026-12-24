@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Shield } from "lucide-react";
 import { motion } from "motion/react";
 import * as THREE from "three";
+import { useCommunityModal } from "@/components/community-modal";
+import WarpText from "@/components/warp-text";
 import {
   detectRecommendedPlatform,
   FALLBACK_MANIFEST,
@@ -142,6 +144,7 @@ export function Hero(): ReactNode {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const frameIdRef = useRef<number>(0);
+  const { openModal } = useCommunityModal();
 
   const [manifest, setManifest] = useState<DownloadsManifest>(FALLBACK_MANIFEST);
   const [recommendedId, setRecommendedId] = useState<string | null>(null);
@@ -274,14 +277,35 @@ export function Hero(): ReactNode {
           <div className="absolute right-0 top-full w-px bg-white/10 h-screen" />
 
           <div className="relative w-full h-full flex flex-col items-start lg:items-center justify-center pointer-events-auto px-4 lg:px-6">
-            <motion.h1
-              initial={{ opacity: 0, y: 30 }}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.45, ease }}
-              className="text-[2.5rem] sm:text-[3.5rem] md:text-[4.25rem] font-bold text-white text-left lg:text-center leading-[1.18] tracking-[-0.03em] max-w-4xl"
+              transition={{ duration: 0.8, delay: 0.35, ease }}
+              className="w-full max-w-4xl"
             >
-              专业设计，无限自由
-            </motion.h1>
+              <WarpText
+                text="专业设计，无限自由"
+                warpStrength={0.08}
+                warpScale={1.7}
+                speed={0.55}
+                lens="bulge"
+                pointerInfluence={0.95}
+                pointerStrength={0.62}
+                refraction={0.022}
+                chromatic={0.48}
+                idleDrift={0.08}
+                ripple
+                clickRipple
+                intro
+                fontSize={116}
+                fontWeight={800}
+                style={{ height: "160px" }}
+                color="#FFFFFF"
+                fontFamily="inherit"
+                letterSpacing="-0.06em"
+                lineHeight={0.9}
+              />
+            </motion.div>
 
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -299,6 +323,7 @@ export function Hero(): ReactNode {
               className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 mt-10 w-full sm:w-auto"
             >
               <a
+                id="hero-download-btn"
                 href={recommendedInstaller ? recommendedInstaller.url : "#download"}
                 rel={recommendedInstaller ? "noopener noreferrer" : undefined}
                 className="cursor-pointer h-12 px-7 text-[14px] font-semibold tracking-[0.02em] bg-white text-black rounded-full hover:bg-white/90 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
@@ -308,12 +333,13 @@ export function Hero(): ReactNode {
                   ? `下载 ${recommendedInstaller.label}`
                   : "选择系统下载"}
               </a>
-              <a
-                href="#download"
+              <button
+                type="button"
+                onClick={openModal}
                 className="cursor-pointer h-12 px-6 text-[14px] font-normal tracking-[0.02em] text-white/85 border border-white/25 rounded-full hover:text-white hover:bg-white/10 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 官方使用教程
-              </a>
+              </button>
             </motion.div>
 
             <motion.p
