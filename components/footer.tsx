@@ -67,9 +67,11 @@ export function Footer(): ReactNode {
               <div className="lg:max-w-xs">
                 <a href="#" className="flex items-center gap-2.5">
                   <img
-                    src="./brand/mark.svg"
+                    src="./brand/ikund-mark-light.svg"
                     alt="IkunD"
-                    className="w-6 h-6 rounded"
+                    width={24}
+                    height={24}
+                    className="w-6 h-6"
                   />
                   <span className="text-[17px] font-bold tracking-[-0.02em] text-foreground">
                     IkunD

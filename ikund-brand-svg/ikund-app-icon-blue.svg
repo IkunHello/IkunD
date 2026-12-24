@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ikund-bg-blue" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="14.4" fill="url(#ikund-bg-blue)" stroke="#FFFFFF" stroke-opacity="0.16"/>
+  <g transform="translate(9.39 10.24) scale(0.68)">
+    <rect x="11" y="10" width="10.5" height="44" fill="#FFFFFF"/>
+    <path d="M27.5 10H36C48.15 10 55.5 18.4 55.5 32C55.5 45.6 48.15 54 36 54H27.5V43.5H35.5C41.8 43.5 45 38.9 45 32C45 25.1 41.8 20.5 35.5 20.5H27.5V10Z" fill="#93C5FD"/>
+  </g>
+</svg>

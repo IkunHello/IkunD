@@ -23,7 +23,7 @@ export const siteConfig = {
 export const baseMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.name} · 设计稿留在自己手里`,
+    default: `${siteConfig.name} · 专业设计，无限自由`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
@@ -36,7 +36,8 @@ export const baseMetadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: "./brand/mark.svg",
+    icon: "./brand/ikund-app-icon-dark.svg",
+    apple: "./brand/ikund-app-icon-dark.svg",
   },
 };
 

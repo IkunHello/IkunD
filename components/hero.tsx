@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, Download, Shield } from "lucide-react";
+import { Download, Shield } from "lucide-react";
 import { motion } from "motion/react";
 import * as THREE from "three";
 import {
@@ -274,31 +274,13 @@ export function Hero(): ReactNode {
           <div className="absolute right-0 top-full w-px bg-white/10 h-screen" />
 
           <div className="relative w-full h-full flex flex-col items-start lg:items-center justify-center pointer-events-auto px-4 lg:px-6">
-            <motion.a
-              href="#download"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.25, ease }}
-              className="cursor-pointer flex items-center gap-2 pl-4 pr-3 py-1.5 bg-white/95 rounded-full mb-7 hover:bg-white transition-colors"
-            >
-              <span className="text-xs font-medium tracking-[0.02em] text-black/85 tabular-nums">
-                公开测试版 v{manifest.version} · Windows &amp; macOS 独立桌面端
-              </span>
-              <ChevronRight className="w-3.5 h-3.5 text-black/45" />
-            </motion.a>
-
             <motion.h1
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.45, ease }}
-              className="text-[2.5rem] sm:text-[3.5rem] md:text-[4.25rem] text-white text-left lg:text-center leading-[1.18] tracking-[-0.03em] max-w-4xl"
+              className="text-[2.5rem] sm:text-[3.5rem] md:text-[4.25rem] font-bold text-white text-left lg:text-center leading-[1.18] tracking-[-0.03em] max-w-4xl"
             >
-              <span className="block font-bold text-white">
-                设计稿留在自己手里
-              </span>
-              <span className="block mt-1.5 font-light text-white/80 tracking-[-0.015em]">
-                本地优先的现代设计工具
-              </span>
+              专业设计，无限自由
             </motion.h1>
 
             <motion.p
@@ -307,7 +289,7 @@ export function Hero(): ReactNode {
               transition={{ duration: 0.6, delay: 0.65, ease }}
               className="mt-6 text-[15px] sm:text-[17px] font-light text-white/65 text-left lg:text-center max-w-2xl leading-[1.85] tracking-[0.015em]"
             >
-              免注册、零弹窗实时自动保存到独立数据目录。支持 .fig 设计稿、白板与幻灯片；需要跨电脑同步时，可连接你自己的私有阿里云 OSS。
+              永久免费，开放的AI生态，功能齐全且自动更新，简单配置即可云端部署，无缝衔接其他同类在线工具。联系我们进入大规模Ai设计师交流社群吧
             </motion.p>
 
             <motion.div
@@ -330,7 +312,7 @@ export function Hero(): ReactNode {
                 href="#download"
                 className="cursor-pointer h-12 px-6 text-[14px] font-normal tracking-[0.02em] text-white/85 border border-white/25 rounded-full hover:text-white hover:bg-white/10 active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                查看全部平台与 SHA-256 校验
+                官方使用教程
               </a>
             </motion.div>
 

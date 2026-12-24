@@ -334,11 +334,11 @@ export function Header(): ReactNode {
             transition={{ duration: 0.5, delay: 0.1, ease }}
           >
             <img
-              src="./brand/mark.svg"
+              src="./brand/ikund-mark-mono-white.svg"
               alt=""
               width={24}
               height={24}
-              className="w-6 h-6 rounded-full"
+              className="w-6 h-6"
             />
             <span className="text-[17px] font-bold tracking-[-0.02em] text-white">
               IkunD
@@ -410,11 +410,11 @@ export function Header(): ReactNode {
             transition={{ duration: 0.5, delay: 0.1, ease }}
           >
             <img
-              src="./brand/mark.svg"
+              src="./brand/ikund-mark-mono-white.svg"
               alt=""
               width={24}
               height={24}
-              className="w-6 h-6 rounded-full"
+              className="w-6 h-6"
             />
             <span className="text-lg font-semibold text-white">IkunD</span>
           </motion.a>
@@ -449,11 +449,11 @@ export function Header(): ReactNode {
                 onClick={closeMobileMenu}
               >
                 <img
-                  src="./brand/mark.svg"
+                  src="./brand/ikund-mark-light.svg"
                   alt=""
                   width={24}
                   height={24}
-                  className="w-6 h-6 rounded-full"
+                  className="w-6 h-6"
                 />
                 <span className="text-lg font-semibold text-foreground">
                   IkunD

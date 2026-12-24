@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = createMetadata({
-  title: `${siteConfig.name} · 设计稿留在自己手里`,
+  title: `${siteConfig.name} · 专业设计，无限自由`,
   description: siteConfig.description,
   path: "/",
 });

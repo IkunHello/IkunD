@@ -8,9 +8,9 @@
   "theme_color": "#0066FF",
   "icons": [
     {
-      "src": "./brand/ikund.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "./brand/ikund-app-icon-dark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }
