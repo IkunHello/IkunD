@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "IkunD",
-  "version": "0.18.0-beta.1",
+  "version": "0.18.0",
   "identifier": "top.ikundata.ikund",
   "build": {
     "beforeDevCommand": "bun run generate:icons --target desktop && bun run generate:tauri-menu && bun run dev",
@@ -42,6 +42,9 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "IkunD",
+    "homepage": "https://ikund.cn",
+    "shortDescription": "本地优先矢量设计工具",
     "category": "GraphicsAndDesign",
     "targets": "all",
     "createUpdaterArtifacts": true,
@@ -129,6 +132,22 @@
         }
       }
     },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": false,
+        "compression": "lzma",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "windows/installer-sidebar.bmp",
+        "headerImage": "windows/installer-header.bmp"
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "13.0",
       "entitlements": "Entitlements.plist"
@@ -143,8 +162,8 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJEOEY1OUJCNjBBMzZCNTYKUldSV2E2Tmd1MW1QTFc2dUhJYjRLcEpNalNiWWZQZjBZUm5aSmg1MWNWY1d1SjlzTjFGUDJnZisK",
       "requireSignedVersion": true,
       "endpoints": [
-        "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json",
-        "https://ikundata.top/updates/stable/latest.json"
+        "https://dl.ikundata.top/latest/latest.json",
+        "https://github.com/IkunHello/IkunD-Releases/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

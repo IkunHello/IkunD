@@ -202,7 +202,7 @@ jobs:
           TAG="${{ needs.prepare.outputs.tag }}"
           CHANNEL="${{ needs.prepare.outputs.channel }}"
           NOTES="${{ needs.prepare.outputs.notes }}"
-          BASE_URL="https://github.com/IkunHello/IkunD-Releases/releases/download/${TAG}"
+          BASE_URL="https://dl.ikundata.top/${TAG}"
           node tools/release/ikund-desktop/generate-manifests.mjs \
             --version "$VERSION" \
             --artifacts-dir release-artifacts \
@@ -212,21 +212,11 @@ jobs:
             --notes "$NOTES"
           ls -la release-manifests
 
-      - name: Build static download website with updated manifests
-        shell: bash
-        run: |
-          set -euo pipefail
-          CHANNEL="${{ needs.prepare.outputs.channel }}"
-          mkdir -p "website/updates/${CHANNEL}"
-          cp release-manifests/downloads.json "website/updates/${CHANNEL}/downloads.json"
-          cp release-manifests/latest.json "website/updates/${CHANNEL}/latest.json"
-          node tools/release/ikund-desktop/build-website.mjs
-
-      - name: Upload static website artifact
+      - name: Upload release manifests artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ikund-static-website-${{ needs.prepare.outputs.version }}
-          path: dist-website/
+          name: ikund-release-manifests-${{ needs.prepare.outputs.version }}
+          path: release-manifests/
 
       - name: Create draft release in public IkunD-Releases repo
         if: ${{ env.HAS_RELEASES_TOKEN == 'true' }}

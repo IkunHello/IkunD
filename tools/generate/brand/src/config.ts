@@ -7,8 +7,8 @@ export const targets = ['web', 'docs', 'desktop'] as const
 export type BrandTarget = (typeof targets)[number]
 
 export const brand = {
-  background: '#F5F5EF',
-  darkBackground: '#202B2D',
+  background: '#09090B',
+  darkBackground: '#09090B',
   darkPalette: {
     body: '#55BAAC',
     upper: '#258E83',
